@@ -1,0 +1,85 @@
+import {asset} from './Resources.js';
+// Both transfer-heavy tasks run off the animation thread. Avoid aligning glTF meshopt
+// records with copies on the UI thread. Arrays are transferred after lossless decode.
+import {MeshoptDecoder as M} from '../vendor/meshoptimizer/meshopt_decoder.mjs';
+const root=asset('');
+async function get(p){
+ const r=await fetch(new URL(p,root));
+ if(!r.ok)throw Error(p+' '+r.status);
+ return r;
+}
+async function laminate(size){
+ const {layers,tones}=await (await get('craft/grain.json')).json();
+ const canvas=new OffscreenCanvas(size,size);
+ const ctx=canvas.getContext('2d',{willReadFrequently:true,alpha:false});
+ const small=512;
+ const surface=new Uint8Array(size*size*4*layers.length),relief=new Uint8Array(small**2*4*10);
+ const jobs=layers.flatMap((paths,i)=>paths.map((path,j)=>[i,j,path]));
+ const read=async()=>{
+   while(jobs.length){
+    const [i,j,path]=jobs.shift(),s=j===0?size:small;
+    const im=await createImageBitmap(await (await get(path)).blob(),{resizeWidth:s,resizeHeight:s,resizeQuality:'high',imageOrientation:'flipY'});
+    ctx.drawImage(im,0,0,s,s);im.close();
+    const a=ctx.getImageData(0,0,s,s).data;
+    if(j===0){
+     // Convert greyscale modulation to a neutral multiplier so the same timber
+     // can be stained in walnut, myrtle and oak without destroying its grain.
+     if(tones[i]){
+      const [r,g,b]=tones[i].map(v=>124/Math.max(v*255,25));
+      for(let k=0;k<a.length;k+=4){
+       if(i===7){
+         const base=a[k]*r;
+         a[k]=a[k+1]=a[k+2]=base;
+       }else{
+         const y=(a[k]*r*.45+a[k+1]*g*.42+a[k+2]*b*.13);
+         a[k]=a[k]*r*.61+y*.39;a[k+1]=a[k+1]*g*.61+y*.39;a[k+2]=a[k+2]*b*.61+y*.39;
+       }
+      }
+     }
+     surface.set(a,i*a.length);
+    }else{
+     const index=a.length*(i===40?8:i===42?9:i);
+     if(j===1)for(let k=0;k<a.length;k+=4){
+       relief[index+k]=a[k];relief[index+k+1]=a[k+1];relief[index+k+2]=a[k+2];
+     }
+     else{
+       const scale=128/(255*Math.max(.12,tones[i]?.[3]??.79));
+       for(let k=0;k<a.length;k+=4)relief[index+k+3]=Math.min(255,a[k+1]*scale);
+     }
+    }
+   }
+ };
+ await Promise.all(Array.from({length:3},read));
+ return [{surface,relief,size,small,count:layers.length},[surface.buffer,relief.buffer]];
+}
+async function unpack(key){
+ const bin=await (await get('craft/rooms/'+encodeURIComponent(key)+'.hall')).arrayBuffer();
+ const len=new DataView(bin).getUint32(0,true);
+ const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,4,len)));
+ const src=([index,n])=>new Uint8Array(bin,index+len+4,n);
+ const transfers=[];
+ const add=a=>{transfers.push(a.buffer);return a};
+ async function uncompress(section){
+    if(!section)return;
+    const stream=new Blob([src(section.chunk)]).stream().pipeThrough(new DecompressionStream('deflate'));
+    section.data=add(new Uint8Array(await new Response(stream).arrayBuffer()));
+ }
+ const patches=Promise.all([uncompress(meta.shadow),uncompress(meta.ground)]);
+ await M.ready;
+ const step=[12,4,8,4,4,4,4];
+ for(const p of meta.parts){
+    p.arrays=p.seg.map((seg,j)=>{
+       const n=j===6?p.i:p.n,y=add(new Uint8Array(n*step[j]));
+       M.decodeGltfBuffer(y,n,step[j],src(seg),j===6?'INDICES':'ATTRIBUTES');
+       return y;
+    });
+ }
+ await patches;
+ return [meta,transfers];
+}
+self.onmessage=async({data:{key,size}})=>{
+ try{
+    const [data,buffers]=key==='$grain'?await laminate(size):await unpack(key);
+    self.postMessage({key,data},buffers);
+ }catch(e){self.postMessage({key,error:e.message+' '+e.stack})}
+};

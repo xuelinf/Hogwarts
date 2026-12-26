@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="../ui/crest.svg"><title>步行测试</title><script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/","three-mesh-bvh":"../vendor/three-mesh-bvh/build/index.module.js"}}</script><style>*{margin:0}canvas{width:100vw;height:100vh;display:block}</style></head><body><canvas></canvas><script type="module">
+import {World} from './World.js';
+import {Traveler} from './Traveler.js';
+import {Ground,navUrl} from './Ground.js';
+const places=await fetch(navUrl('places.json')).then(r=>r.json()),g=await Ground.open();
+const first=new URL(location.href).searchParams.get('at')||'A';
+const get=id=>places.find(p=>p.id===id);
+const w=new World(document.querySelector('canvas'));
+const t=new Traveler(g,get(first));
+window.w=w;window.t=t;window.g=g;window.get=get;
+w.size(innerWidth,innerHeight);
+await w.open(t,f=>{if(Math.floor(f*100)%10==0)console.log('load',f)});
+window.step=(dt=1/60)=>{t.tick(dt);w.draw(dt)};
+w.draw(.017,true);
+window.ready=true;
+</script></body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>霍格沃茨 · 学院漫游</title>
+<link rel="icon" href="./ui/crest.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./ui/walk.css">
+<link rel="stylesheet" href="./ui/college.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh/build/index.module.js"}}</script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M8.8 9a3.25 3.25 0 1 1 5 2.75c-1.52.84-1.8 1.15-1.8 2.35M12 16.8v.2"/></symbol>
+ <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+ <symbol id="i-direction" viewBox="0 0 24 24"><path d="M3 10 21 3l-7 18-3-8z"/></symbol>
+ <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="14" cy="4" r="1.7"/><path d="m6 12 1-3 5-2 3 4 4 1M12 7l-1 7 4 2 2 5M11 14l-1 3-5 3"/></symbol>
+ <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m-5 0 5-5"/></symbol>
+ <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r=".9"/></symbol>
+</svg>
+<canvas id="world" tabindex="0" aria-label="校园步行视角。使用 WASD 方向移动，按住鼠标拖动环顾，按 M 打开校园地图。"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div class="place"><img src="./ui/crest.svg" alt=""><div><span id="place">南门前庭</span><small id="english">Entrance Court</small></div></div>
+  <div class="tools">
+    <button id="open" title="校园地图 (M)"><svg><use href="#i-map"/></svg><span>校园地图</span><kbd>M</kbd></button>
+    <button class="icon" id="sound" title="环境声与脚步 (V)" aria-label="环境声与脚步" aria-pressed="false"><svg><use href="#i-mute"/></svg></button>
+    <button class="icon" id="help" title="操作与设置 (?)" aria-label="操作与设置"><svg><use href="#i-help"/></svg></button>
+    <button class="icon" id="full" title="全屏 (F)" aria-label="切换全屏"><svg><use href="#i-full"/></svg></button>
+  </div>
+  <div id="compass"><canvas id="ribbon" width="760" height="104"></canvas></div>
+  <div id="trip" hidden>
+    <div><strong id="goal"></strong> <em id="metres"></em></div>
+    <div><button id="travel"></button><button id="drop">取消</button></div>
+    <div id="track"></div>
+  </div>
+  <button id="mini" title="打开地图"><canvas id="dial" width="368" height="368"></canvas></button>
+  <div id="keys"><span><kbd>W A S D</kbd> 行走</span><span>拖动环顾</span><span><kbd>Shift</kbd> 跑步</span><span><kbd>R</kbd> 互动</span><span><kbd>C</kbd> 近看</span><span>双击地面前往</span></div>
+  <div id="touch"><div id="stick"><i></i></div><button id="loupe" title="按住近看" aria-label="按住近看"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button><button id="dash">跑</button></div>
+  <div id="pointer"></div>
+  <div id="focus" aria-hidden="true" hidden><i></i></div>
+  <button id="handle" hidden><kbd>R</kbd><span id="handle-text"></span></button>
+  <div id="action-message" role="status" hidden></div>
+  <div id="messages" role="status"></div>
+  <pre id="stats" hidden></pre>
+</div>
+<section class="overlay" id="atlas" hidden aria-label="校园地图">
+ <div class="chart" id="chart">
+   <canvas id="paper"></canvas>
+   <div id="rose">N<div></div></div>
+   <div class="scale"><span id="scale"></span><div id="ruler"></div></div>
+   <div id="mapmode" hidden><button data-map="floor">楼层平面</button><button data-map="route">步行路线</button></div>
+   <div id="charttitle" hidden></div>
+   <div class="zoom"><button id="in" title="放大">＋</button><button id="out" title="缩小">−</button><button id="center" title="回到当前位置"><svg><use href="#i-aim"/></svg></button></div>
+   <button id="back" class="icon" title="返回漫游 (M)" aria-label="关闭地图"><svg><use href="#i-x"/></svg></button>
+   <div id="plan" hidden>
+     <div class="dest"><strong id="destination"></strong><span id="length"></span></div>
+     <div id="tokens" hidden></div>
+     <div class="actions">
+       <button id="guide"><svg><use href="#i-direction"/></svg>只指路</button>
+       <button class="primary" id="follow"><svg><use href="#i-walk"/></svg>沿路前往</button>
+     </div>
+   </div>
+   <div class="cartography">拖动地图 · 滚轮缩放 · 点地面选目的地</div>
+ </div>
+ <aside>
+   <header><img src="./ui/crest.svg" alt=""><div><h1>校园地图</h1><small>Hogwarts &amp; Grounds</small></div></header>
+   <div class="filter">
+     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+     <input id="filter" placeholder="搜索楼宇、房间或物件" type="search" autocomplete="off" aria-label="搜索地点与物件">
+   </div>
+   <nav id="directory" aria-label="查找地点">
+    <button type="button" data-mode="rooms">楼宇</button>
+    <button type="button" data-mode="landmarks">地标</button>
+    <button type="button" data-mode="journal">足迹</button>
+   </nav>
+   <div id="chapter" hidden></div>
+   <div id="places"></div>
+   <footer id="here"></footer>
+ </aside>
+</section>
+<section id="options" class="overlay" hidden>
+ <article>
+   <button id="close" class="icon" aria-label="返回漫游"><svg><use href="#i-x"/></svg></button>
+   <small>Hogwarts</small><h2>步行与视角</h2>
+   <div class="instructions">
+    <div>行走 / 跑步<b>W A S D　/　⇧ Shift</b></div>
+    <div>环顾<b>拖动　/　← →</b></div>
+    <div>跟随鼠标 / 释放<b>单击画面右键　/　Esc</b></div>
+    <div>走向地面一点<b>双击</b></div>
+    <div>近看细节<b>按住 C 或放大镜</b></div>
+    <div>楼层地图 / 足迹<b>M　/　J</b></div>
+    <div>停止带路<b>空格</b></div>
+    <div>使用身边的物件<b>R　/　单击物件</b></div>
+    <div>环境声、脚步与互动声<b>V</b></div>
+    <div>隐藏界面 / 全屏<b>H　/　F</b></div>
+   </div>
+   <label>画面 <select id="quality"><option value="0">流畅</option><option value="1" selected>高画质</option><option value="2">超清</option></select></label>
+   <label>视野 <input type="range" id="field" min="47" max="85" step="1" value="66"><output id="fov">66°</output></label>
+   <label>随身提灯 <select id="lamp"><option value="auto">暗处自动点亮</option><option value="on">点亮</option><option value="off">熄灭</option></select></label>
+   <label>行走时轻微起伏<input type="checkbox" id="sway" checked></label>
+   <label>小地图<input type="checkbox" id="radar" checked></label>
+   <label>显示帧率 <input type="checkbox" id="metrics"></label>
+   <button id="resume" class="primary">继续漫游</button>
+ </article>
+</section>
+<div id="boot">
+ <div class="mark"><img src="./ui/crest.svg" alt=""></div>
+ <h1>霍格沃茨</h1><small>Hogwarts</small>
+ <div id="bar"><i></i></div>
+ <p id="phase">正在读取校园地形</p><div id="lesson">W A S D 行走　·　拖动环顾　·　M 打开校园地图</div>
+ <button id="retry" class="primary" hidden>重新载入</button>
+</div>
+<script type="module" src="./game/main.js"></script>
+</body>
+</html>

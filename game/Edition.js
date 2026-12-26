@@ -1,0 +1,2 @@
+// Generated from assets.lock.json
+export const edition = {"digest":"87091cdfa16c088b6a5cfb1b8ff1cc27d2bb2d6b8a7f8823573ef01fd8fa9f91","files":2072,"id":"hc-87091cdfa16c088b","packs":["galleries-01","galleries-02","gardens-01","hall-01","hall-02","hall-03","hall-04","highlands-01","highlands-02","horizon-01","land-01","rooms-01","rooms-02","rooms-03","rooms-04","skylight-01","start-01","surfaces-01","surfaces-02","topology-01","towers-01","towers-02","towers-03","web-maps-01"]};
