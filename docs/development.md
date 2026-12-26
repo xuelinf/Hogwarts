@@ -26,3 +26,17 @@
 三维空间以米为单位，Y 轴向上，北为负 Z。层高、碰撞、物件锚点和地图共同依赖这一约定。增加或替换场景前请先核对版本，不要只替换贴图或单个同名几何文件后复用旧校验值。
 
 本仓库负责运行与浏览器侧开发。原始 Blender 制作文件、离线烘焙工具链、录像与高精资源包由制作方单独维护。
+
+## 桌面启动器
+
+使用 Go 1.26 或更新版本在 `launcher/` 下运行 `go test ./...` 和 `go vet ./...`。只用标准库，默认绑定本机 127.0.0.1 的 59749 端口。端口已占用时会选择临时端口，换端口后浏览器本地进度相互隔离。测试时可传 `--no-open --port 0`。
+
+```sh
+mkdir -p bin
+cd launcher
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o ../bin/Hogwarts-x64.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -trimpath -o ../bin/Hogwarts-arm64.exe .
+CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -o ../bin/Hogwarts-macOS .
+```
+
+Intel Mac 将最后一行的 `GOARCH` 改成 `amd64`。正式分发时可用 macOS 的 `lipo` 合并两种架构。构建命令本身不提供 Windows 发布者签名或 Apple 公证。

@@ -33,6 +33,18 @@ func webRoot(executable, override string) (string, error) {
 	return dir, nil
 }
 
+const preferredPort = 59749
+
+// The browser scopes settings and walking history to the origin, including
+// its port. Only an implicit preference may fall back to an ephemeral port.
+func launchListener(port int, explicit bool) (net.Listener, error) {
+	ln, err := listen(port)
+	if err != nil && !explicit && port == preferredPort {
+		return listen(0)
+	}
+	return ln, err
+}
+
 func listen(port int) (net.Listener, error) {
 	if port < 0 || port > 65535 {
 		return nil, errors.New("端口需在 0 至 65535 之间，0 表示自动分配")
@@ -85,7 +97,7 @@ func interactive() bool {
 }
 
 func run() error {
-	port := flag.Int("port", 0, "本机端口，默认自动分配")
+	port := flag.Int("port", preferredPort, "本机端口，默认优先使用 59749。指定 0 可自动分配")
 	root := flag.String("root", "", "含 index.html 的校园目录")
 	noOpen := flag.Bool("no-open", false, "仅启动本机服务，不打开浏览器")
 	flag.Usage = func() { fmt.Fprintln(os.Stderr, "校园漫游启动器\n可选参数"); flag.PrintDefaults() }
@@ -101,11 +113,20 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	ln, err := listen(*port)
+	explicitPort := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "port" {
+			explicitPort = true
+		}
+	})
+	ln, err := launchListener(*port, explicitPort)
 	if err != nil {
 		return err
 	}
 	defer ln.Close()
+	if !explicitPort && ln.Addr().(*net.TCPAddr).Port != preferredPort {
+		fmt.Println("默认端口暂不可用，本次改用临时地址。原有设置和足迹保留在默认地址。")
+	}
 	fmt.Println("正在检查校园目录和配套资源，请稍候。")
 	site, err := openSite(dir)
 	if err != nil {

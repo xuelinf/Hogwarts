@@ -1,7 +1,10 @@
 #!/bin/sh
 cd "$(dirname "$0")" || exit 1
 export PYTHONDONTWRITEBYTECODE=1
-port=59741
+if [ -x "./bin/Hogwarts-macOS" ]; then
+  exec "./bin/Hogwarts-macOS" "$@"
+fi
+port=59749
 url="http://127.0.0.1:$port/"
 if /usr/bin/curl --noproxy '*' --silent --fail --max-time 2 "$url" | cmp -s - ./index.html; then
   /usr/bin/open -a 'Google Chrome' "$url" 2>/dev/null || /usr/bin/open "$url"

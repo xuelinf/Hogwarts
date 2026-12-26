@@ -22,7 +22,7 @@
 
 ### 已有完整离线版
 
-将完整文件夹解压到本机，保留相对目录。Windows 打开 `Open-Windows.cmd`，macOS 打开 `打开校园漫游.command`。在浏览器中游玩时让启动窗口保持开启。不要直接双击 `index.html`。
+将完整文件夹解压到本机，保留相对目录。Windows 打开 `Open-Windows.cmd`，macOS 打开 `打开校园漫游.command`。在浏览器中游玩时让启动窗口保持开启。不要直接双击 `index.html`。若离线版带有 `bin/` 和 `packs/`，启动程序可以直接读取分包，无需安装 Python 或 Node.js，也不用再次解压每个 ZIP。
 
 ### 拿到分包的开发者
 

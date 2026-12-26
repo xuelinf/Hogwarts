@@ -147,6 +147,34 @@ func TestSymlinkBoundary(t *testing.T) {
 	}
 }
 
+func TestPreferredPort(t *testing.T) {
+	first, err := launchListener(preferredPort, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	if first.Addr().(*net.TCPAddr).Port != preferredPort {
+		t.Log("preferred port was already busy before the test")
+	}
+	second, err := launchListener(preferredPort, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if second.Addr().(*net.TCPAddr).Port == preferredPort {
+		t.Fatal("occupied default port did not trigger a fallback")
+	}
+	if dup, err := launchListener(preferredPort, true); err == nil {
+		dup.Close()
+		t.Fatal("explicit port unexpectedly fell back")
+	}
+	random, err := launchListener(0, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	random.Close()
+}
+
 func TestLoopbackPortAndExit(t *testing.T) {
 	for _, p := range []int{-1, 65536} {
 		if ln, err := listen(p); err == nil {
