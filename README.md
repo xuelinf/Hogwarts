@@ -1,20 +1,86 @@
 # Hogwarts · 霍格沃茨
 
-**[夸克下载 2.3](https://pan.quark.cn/s/3a0fd8cb017e "Windows 和 Mac 完整离线版 · 约 3.60 GB")** [启动](#下载与启动) [Agent](docs/agent-guide.md) [部署](docs/hosting.md) [English](docs/english.md)
+**[下载 2.3](https://pan.quark.cn/s/3a0fd8cb017e "Windows 和 Mac 完整离线版 · 约 3.60 GB")** [地图](#校园地图) [怎么玩](#第一次入校) [Agent](docs/agent-guide.md) [English](docs/english.md)
 
-从礼堂到图书馆，在书里只消翻过一页。
+我们用 Blender 和 Three.js 造了一座能在浏览器里自由探索的**霍格沃茨**。从黑湖边的船屋沿崖梯往上走，穿过前庭，走进礼堂。等你登上塔楼，回头还能看见刚才走过的路。
 
-可从长桌旁起身，走到图书馆靠窗的座位，究竟要踏过多少级石阶？要是楼梯在脚下转了个方向，下一扇窗外，会是钟楼，还是黑湖？
+[![深秋黄昏，黑湖对岸的木廊桥、船屋、崖梯和塔群](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/loch-at-dusk.jpg)](docs/stills/loch-at-dusk.webp)
 
-我们把书页间省略的那段路，留给你走。
+**从大礼堂到图书馆，究竟有多远？**
 
-[![雨后的南门前庭，喷泉、石拱与远处亮起灯的塔楼](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/courtyard.jpg)](docs/courtyard.jpg)
+书里只消翻过一页。我们从长桌旁的烛火星仪出发，一直走到阅览厅里那支会自己写字的羽毛笔跟前。地图上，这段路有 **94 米**。我们想留住的，恰好是书页间省略掉的这段路。
 
-深秋，雨刚停。前庭的石板还映着天光，风把几片落叶赶到拱廊下。推门进礼堂，晚餐的盘子还摆在长桌上，烛火一簇簇悬在半空。图书馆里，一支羽毛笔在摊开的书页上方等你。再往远处走，沿着崖壁下到船屋，回头就能看见方才走过的塔楼。
+2.3 版的地图覆盖 **100 个建筑与分区**，图册收录了 **453 个可以走到的地方**。从大楼梯塔的第 18 层到湖边的船屋，**409 个楼层和平台**、**44 处地标**由同一张步行路网连接。楼层目录收录了 **1,059 个互动点位**，分为 32 类。你可以拨动钟楼的分针，给坩埚上弦，或在格兰芬多休息室的炉火旁走一步巫师棋。
 
-这是一座用 **Three.js 和 WebGL 2** 搭建的非官方三维校园。室内外共用同一套坐标，地图连接 **100 个建筑与分区、409 个楼层和平台**。你可以自己认路，也可以请地图带路。半路看见一条喜欢的回廊，随时可以改变主意。
+**[下载 Windows 与 Mac 完整离线版](https://pan.quark.cn/s/3a0fd8cb017e)**　·　[解压与启动](#下载与启动)　·　[查找全部 453 个目的地](docs/atlas.md)
 
-**在线体验筹备中**　后续将在作者自己的服务器开放浏览器试玩，入口会放在这里。现在可以下载 Windows 与 macOS 共用的完整离线版。
+在线试玩将在作者的服务器部署，开放后会把入口放在这里。现在可以先下载离线版，在自己的浏览器里游览。
+
+## 校园地图
+
+下面两张图按这座三维校园的地形、建筑轮廓和可走的道路绘制。图上标出主要地点，点图可以放大。完整的楼层名、地点编号和可操作物件见[校园索引](docs/atlas.md)。
+
+[![全校导览图，西线从钟楼庭院经禁林到猫头鹰棚屋，东线从南门前庭经温室到球场](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](docs/maps/grounds.jpg)
+
+**木桥与禁林 · 约 448 米**　从钟楼庭院出发，穿过木廊桥，经过古石阵和海格小屋，沿禁林小径去猫头鹰棚屋。到三层的送信阁，看看有没有寄给你的信。
+
+**温室与球场 · 约 549 米**　从南门前庭上石拱长桥，经东桥门和变形庭院抵达草药温室。再从北校门出去，穿过球场西门，走到魁地奇球场中央。
+
+[放大全校图](docs/maps/grounds.jpg)　·　[放大主堡图](docs/maps/keep.jpg)　·　[按区域查楼层](docs/atlas.md#楼层和平台)
+
+## 第一次入校
+
+第一站，去点亮礼堂的星空。按 **M** 打开地图，搜「学院长桌」，选「大礼堂 → 01 学院长桌」。在平面图下方选 **烛火星仪**，点 **沿路前往**。从新存档的前庭出发，约 25 米就到了。
+
+| 选中星仪，让地图带路 | 等菱形标记出现，按 R |
+| --- | --- |
+| [![地图里先选学院长桌，再选烛火星仪和沿路前往](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/find-the-dial.jpg)](docs/stills/find-the-dial.webp) | [![站在星仪前，屏幕下方出现 R 点亮礼堂星穹提示](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/light-the-stars.jpg)](docs/stills/light-the-stars.webp) |
+
+抬起头，看看星光怎样越过一道道拱梁，漫向礼堂的另一端。
+
+[![点亮烛火星仪后，星穹下的大礼堂、长桌和悬浮的蜡烛](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/great-hall.jpg)](docs/stills/great-hall.webp)
+
+想多走一段，就按这张图上的编号游览主堡。六站合计约 **555 米**，每次在地图里选下一站即可。留意第 ④ 站和第 ⑤ 站。阅览厅和报时厅在平面图上只相距约 41 米，实际要走约 132 米，还得爬高 33 米。
+
+[![主堡和湖岸详图，编号一至六从南门前庭经大礼堂、大楼梯、阅览厅与报时厅到船屋码头](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/keep.jpg)](docs/maps/keep.jpg)
+
+**① 南门前庭 → ② 大礼堂 → ③ 大楼梯 → ④ 阅览厅 → ⑤ 报时厅 → ⑥ 船屋码头**
+
+如果不记得地名，按 **M → 图册**，从 453 张实机照片里挑一个喜欢的地方。点「在校园中寻路」，再点「沿路前往」。按 **空格** 随时停下，按 **J** 查看走过的楼层和用过的物件。
+
+## 走近一点
+
+| 图书馆阅览厅 | 魔药教室 |
+| --- | --- |
+| [![羽毛笔正在图书馆的书桌上写字](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/reading-room.jpg)](docs/stills/reading-room.webp) | [![铜制搅拌杆旁，药瓶和翻开的书围着一口升起蒸气的坩埚](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/potions.jpg)](docs/stills/potions.webp) |
+| 选「自动书写的羽毛笔」，到桌边按 R。按住 C 看纸上新添的墨迹。 | 给坩埚上弦，看黄铜搅拌杆在药液中旋转。 |
+| **格兰芬多休息室** | **大楼梯** |
+| [![格兰芬多休息室炉火旁的棋盘和红色扶手椅](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/common-room.jpg)](docs/stills/common-room.webp) | [![大楼梯塔一层的学院沙盘与环形回廊](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/staircase.jpg)](docs/stills/staircase.webp) |
+| 到学院塔二层，拨旺炉火，试试「沙漏与巫师棋」。 | 转动学院沙盘，再找一座会改变方向的楼梯。 |
+| **钟楼摆锤** | **圆顶花房** |
+| [![从钟楼门厅抬头看摆锤与连廊](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/pendulum.jpg)](docs/stills/pendulum.webp) | [![圆顶花房的棕榈、兰花与黄铜喷淋管](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/palm-house.jpg)](docs/stills/palm-house.webp) |
+| 从摆锤下方进楼，登上五层的报时厅拉响铜钟。 | 到温室六号，拧开喷淋阀，看看水落在哪些叶片上。 |
+| **南门前庭** | **猫头鹰棚屋** |
+| [![喷泉旁的石拱、落叶和铺满前庭的石板](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/south-court.jpg)](docs/stills/south-court.webp) | [![送信阁的木格子、信件和猫头鹰](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/owlery.jpg)](docs/stills/owlery.webp) |
+| 走进拱廊，透过石柱间的空隙望向湖面。 | 上三层送信阁，选「封蜡信笺」，在栖架旁拆阅来信。 |
+
+从塔上下来，循着崖壁上的灯一路走到船屋。顺着木船旁的窄道穿过石拱，走到栈桥尽头。现在，回头再看看这座学校。
+
+[![从船屋里经过停泊的小船，望向黑湖和高地](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/boathouse.jpg)](docs/stills/boathouse.webp)
+
+*本页的 11 张场景照片均由 2.3 版实时三维场景拍摄，点图可查看 3840 × 2160 大图。首图用湖上独立摄影机取景，其余十张来自步行区域。操作示意图为实际界面。*
+
+## 漫游与拍照
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 行走、跑步 | WASD 移动，按住 Shift 跑步。双击可通行的地面也能走过去 |
+| 环顾、近看 | 拖动鼠标，或右键锁定视角，Esc 释放。按住 C 近看 |
+| 寻路、查看足迹 | M 打开地图，空格停止带路，J 查看足迹 |
+| 操作物件 | 靠近并对准物件，出现菱形提示后按 R 或单击 |
+| 提灯、环境声 | L 切换提灯，V 开关环境声 |
+| 留影 | B 拍摄长边 3840 像素的照片，点「保存 PNG」 |
+| 界面、全屏、性能 | H 隐藏界面，F 切换全屏，P 显示帧率、分辨率和绘制量 |
 
 ## 下载与启动
 
@@ -59,35 +125,6 @@ shasum -a 256 Hogwarts-Offline-bf494850.zip
 
 </details>
 
-## 第一晚，去哪里？
-
-按 **M → 图册**，从 453 张实机照片里挑一处。点 **在校园中寻路 → 沿路前往**，向导会从你站着的地方开始带路。按空格停下，靠近带有提示的物件，按 **R** 或单击。
-
-| 大礼堂 · 长桌 | 图书馆 · 阅览厅 |
-| --- | --- |
-| [![从长桌之间望向彩窗和悬浮的蜡烛](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/hall.jpg)](docs/hall.jpg) | [![书桌上的羽毛笔、封蜡和烛台](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/reading.jpg)](docs/reading.jpg) |
-| 在长桌旁找一找「点亮礼堂星穹」，然后抬头。 | 按「唤醒羽毛笔」，看它在纸上写字。 |
-| **钟楼 · 下轮室** | **学院塔 · 行李间** |
-| [![木架之间的黄铜齿轮与钟楼高窗](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/clock.jpg)](docs/clock.jpg) | [![螺旋梯旁的铅条彩窗和一张小书桌](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/stair.jpg)](docs/stair.jpg) |
-| 在三层转动校时齿轮，再上五层拉动鸣钟绳。 | 沿着螺旋梯绕半圈，按住 C 看彩窗上的铅条。 |
-
-临走前，在地图里搜「东栈桥」。走到木板尽头，转过身，看看这一路究竟有多远。
-
-[![从湖边望向覆着薄雾的高地，木栈桥外的水面泛起细波](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/loch.jpg)](docs/loch.jpg)
-
-*以上画面均取自 2.3 的实时三维场景。点图可看仓库原图，也可直接浏览 [六张实机照片](docs/)。*
-
-## 漫游与拍照
-
-| 想做什么 | 操作 |
-| --- | --- |
-| 行走 / 跑步 | WASD / 按住 Shift，也可双击可达地面 |
-| 环顾 / 近看 | 拖动鼠标，右键锁定视角，Esc 释放，按住 C 近看 |
-| 地图 / 足迹 | M / J，空格停止带路 |
-| 互动 / 提灯 / 环境声 | R / L / V |
-| 留影 / 隐藏界面 / 全屏 | B 拍摄长边 3840 像素的照片，H / F 切换界面与全屏 |
-| 查看性能 | P 显示帧率、渲染分辨率和绘制量 |
-
 ## 和 Agent 一起续写
 
 把仓库地址和下面这段话交给你的编程 Agent。若已下载离线版，再告诉它解压后的 `Hogwarts` 文件夹在哪里。
@@ -96,7 +133,7 @@ shasum -a 256 Hogwarts-Offline-bf494850.zip
 >
 > 我想在自己的副本里做一条「钟声之后」的黄昏散步路线。请沿用现有寻路和交互，写三段简短的观察提示，允许中途停下。完成后告诉我改了什么、怎样体验、哪些步骤实际测过。
 
-[Agent 入口](AGENTS.md)　[续作示例](docs/agent-guide.md)　[开发与测试](docs/development.md)
+[453 个地点和编号](docs/atlas.md)　[Agent 入口](AGENTS.md)　[续作示例](docs/agent-guide.md)　[开发与测试](docs/development.md)
 
 ## 从源码运行
 
@@ -111,10 +148,10 @@ python3 serve.py --port 59741
 
 打开终端打印的网址。安装时会在 `assets/` 下另写出约 4.33 GB 的资源。仅有基础分包时，去掉三处 `--gpu`。资源安装完成后，也可用 Node.js 18+ 执行 `npm start`。仅做代码测试可直接运行 `node --test` 和 `python3 -B -m unittest discover -s tests`。
 
-**自己部署**　网页与资源可同域或分开托管。夸克链接用于下载完整离线包。网页需要能按路径读取的静态资源目录，详见[服务器部署与回滚](docs/hosting.md)。
+网页与资源可以[部署到自己的服务器](docs/hosting.md)，同域和分开托管均可。夸克链接用于下载完整离线包。网页运行时需要能按路径读取的静态资源目录。
 
 ## 关于这座校园
 
-这是独立制作的非官方探索作品。建筑布局、房间与路线按本项目的空间设计重新编排。项目不提供电影片段、电影原声或商业游戏提取物。相关名称和作品权益属于各自权利人。
+这是独立制作的非官方探索作品。场景用 Blender 制作，在浏览器里由 Three.js 和 WebGL 2 实时渲染。建筑布局、房间与路线按本项目的空间设计重新编排。项目不提供电影片段、电影原声或商业游戏提取物。相关名称和作品权益属于各自权利人。
 
 第三方依赖与素材见 [CREDITS.md](CREDITS.md)。原创代码和场景尚未授予通用开源许可。公开发布改编作品或重新分发素材前，请分别核对适用的授权范围。

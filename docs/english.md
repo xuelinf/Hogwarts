@@ -2,13 +2,17 @@
 
 **[Download the complete 2.3 offline edition on Quark Drive](https://pan.quark.cn/s/3a0fd8cb017e)** · [中文](../README.md) · [Agent instructions](../AGENTS.md) · [Hosting](hosting.md)
 
-On the page, the walk from the Great Hall to the library takes a sentence. What happens in the space between? Which way do the corridor windows face? Where do you end up if the stairs turn while you’re watching the light on the lake?
+We built a Hogwarts you can walk through in a browser. Take the cliff stairs from the boathouse to the entrance court, climb a tower and look back for the stretch of shore where you started.
 
-This project gives you that walk.
+[![Looking across the Black Lake at dusk](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/loch-at-dusk.jpg)](stills/loch-at-dusk.webp)
 
-[![Wet flagstones and the fountain in the entrance court](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/courtyard.jpg)](courtyard.jpg)
+How far is it from the Great Hall to the library? We walked from the star dial beside the long tables to the self-writing quill in the reading room. Our route was **94 metres**. Those are the metres a turn of the page usually leaves out.
 
-Explore an unofficial 3D campus in the Scottish Highlands after rain. Built with Three.js and WebGL 2, it connects **100 buildings and sections, 409 floors and landings, and 44 landmarks**. You can follow the map, leave the route halfway or find your own way back. The field guide includes 453 views captured in the running scene.
+This unofficial 3D campus was built in Blender and runs in Three.js and WebGL 2. Its 453 destinations include **44 landmarks and 409 floors and landings** across **100 buildings and sections**. The floor directory lists 1,059 interaction points across 32 types.
+
+[![Campus map with two walks through the grounds](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](maps/grounds.jpg)
+
+[Castle and lakeshore map](maps/keep.jpg) · [All 453 destinations, including their IDs](atlas.md) · [4K scenes and first walk](../README.md#第一次入校)
 
 A public browser demo is planned on the author’s own server. For now, use the offline edition.
 
