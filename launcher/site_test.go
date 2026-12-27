@@ -244,3 +244,26 @@ func TestLoopbackPortAndExit(t *testing.T) {
 	}
 	again.Close()
 }
+
+func TestAtlasFrameBoundary(t *testing.T) {
+	dir := newFolder(t)
+	s := startTestSite(t, dir)
+	for _, file := range []string{"index.html", "ui/album.html", "ui/other.html"} {
+		put(t, dir, file, "<html></html>")
+	}
+	for _, method := range []string{"GET", "HEAD"} {
+		for _, uri := range []string{"/", "/index.html", "/ui/album.html", "/ui/album.html?building=library", "/ui/other.html"} {
+			w := request(t, s, method, uri, "", 200)
+			expected := "DENY"
+			if strings.HasPrefix(uri, "/ui/album.html") {
+				expected = "SAMEORIGIN"
+				if got := w.Header().Get("Content-Security-Policy"); got != "frame-ancestors 'self'" {
+					t.Errorf("unexpected album policy %q", got)
+				}
+			}
+			if got := w.Header().Get("X-Frame-Options"); got != expected {
+				t.Errorf("%s %s: got %q, want %q", method, uri, got, expected)
+			}
+		}
+	}
+}
