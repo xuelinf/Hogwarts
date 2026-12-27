@@ -154,6 +154,18 @@ python3 serve.py --port 59741
 
 网页与资源可以[部署到自己的服务器](docs/hosting.md)，同域和分开托管均可。夸克链接用于下载完整离线包。网页运行时需要能按路径读取的静态资源目录。
 
+## 开发手记 · 找回一张药签
+
+**魔药教室开发预览**　这张近照由独立摄影机拍摄。当前代码和 2.3 离线包尚未包含这些改动。
+
+还记得坩埚左边那瓶绿色药水吗？模型从 Blender 转到浏览器时，瓶身上的纸签留了下来，字却糊成了一片。我们从原稿里找回 13 道笔画和 4 个墨点，沿着瓶身的弧度，重新写下了 *Viola glauca*。
+
+[![开发版魔药教室，盛着绿色药水的高瓶贴有手写药签 Viola glauca，旁边的矮瓶用红蜡封口](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@dc2daa6856103556532f7b6e3d4760f7a0a44cae/docs/guide/viola-glauca.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@dc2daa6856103556532f7b6e3d4760f7a0a44cae/docs/preview/viola-glauca.webp)
+
+放大看，*Viola* 下方还落着两点墨。
+
+[查看 4K 原图](docs/preview/viola-glauca.webp)　·　[回看 2.3 实机相册](#走近一点)
+
 ## 关于这座校园
 
 这是独立制作的非官方探索作品。场景用 Blender 制作，在浏览器里由 Three.js 和 WebGL 2 实时渲染。建筑布局、房间与路线按本项目的空间设计重新编排。项目不提供电影片段、电影原声或商业游戏提取物。相关名称和作品权益属于各自权利人。
