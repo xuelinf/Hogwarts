@@ -64,11 +64,15 @@
 | [![喷泉旁的石拱、落叶和铺满前庭的石板](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/south-court.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/south-court.webp) | [![送信阁的木格子、信件和猫头鹰](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/owlery.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/owlery.webp) |
 | 走进拱廊，透过石柱间的空隙望向湖面。 | 上三层送信阁，选「封蜡信笺」，在栖架旁拆阅来信。 |
 
-从塔上下来，循着崖壁上的灯一路走到船屋。顺着木船旁的窄道穿过石拱，走到栈桥尽头。现在，回头再看看这座学校。
+两次快门之间，我们只走了 **27 米**。从系泊间望出去，石拱框住了黑湖和远山。走到东栈桥尽头再回头，崖壁上的灯一盏接一盏，勾出了来时的路。
 
-[![从船屋里经过停泊的小船，望向黑湖和高地](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/boathouse.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/boathouse.webp)
+| 从船屋望向黑湖 | 在栈桥回望城堡 |
+| --- | --- |
+| [![从船屋里经过停泊的小船，望向黑湖和高地](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/boathouse.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/boathouse.webp) | [![从东栈桥回望船屋、崖梯上的灯和高处的塔楼](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@a12bec0fd22dde60493b0ab8f2e5b4faf5287490/docs/guide/east-jetty.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@a12bec0fd22dde60493b0ab8f2e5b4faf5287490/docs/stills/east-jetty.webp) |
 
-*这 11 张照片均在 2.3 版实时三维场景中拍摄。首图用湖上独立摄影机取景，其余十张来自步行区域。点图可放大，也可以从[仓库相册](docs/stills)下载 3840 × 2160 原图。两张操作图来自实际界面。*
+想复拍右图，按 **M** 搜「东栈桥」，选中后点 **沿路前往**。到达后按 <kbd>?</kbd>，把「视野」调到 **84°**。转身抬头，让船灯和塔尖一起入画，按 **B** 留影。
+
+*这 12 张照片均在 2.3 版实时三维场景中拍摄。首图用湖上独立摄影机取景，其余 11 张来自步行区域。点图可放大，也可以从[仓库相册](docs/stills)下载 3840 × 2160 原图。两张操作图来自实际界面。*
 
 ## 漫游与拍照
 
