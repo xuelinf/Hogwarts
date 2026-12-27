@@ -34,6 +34,16 @@ async function laminate(size){
       jobs=jobs.filter(([i])=>i<44||i>=last);
     }catch(e){console.warn('Reading original foliage and stone',e)}
  }
+ // Brushing overlay, already matched to the worker's colour space and mip tier.
+ // Keep the previous cover available if the optional contact sheet is absent.
+ const nap=(async()=>{
+   try{
+     const r=await get(size===512?'stream/grain/velour.ray':'craft/velour.ray');
+     const raw=await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+     if(raw.byteLength!==size*size)throw Error('Velour tile mismatch');
+     return new Uint8Array(raw);
+   }catch(err){console.warn('Using the original fabric pile',err);return null}
+ })();
  const read=async()=>{
    while(jobs.length){
     const [i,j,path]=jobs.shift(),s=j===0?size:small;
@@ -77,6 +87,8 @@ async function laminate(size){
    }
  };
  await Promise.all(Array.from({length:3},read));
+ const napTile=await nap;
+ if(napTile)for(let i=0,j=41*size*size*4+3;i<napTile.length;i++,j+=4)surface[j]=napTile[i];
  return [{surface:hasTips?surface:surface.subarray(0,55*size*size*4),relief,size,small,count:hasTips?layers.length:55},[surface.buffer,relief.buffer]];
 }
 async function unpack(key){

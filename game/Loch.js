@@ -114,7 +114,8 @@ const swells=`
     wave(pt,1.26,1.004,4.87,.011,t,z);
     wave(pt,2.25,2.7,3.82,.006,t,z);
     vec2 rel=position.xz-vec2(-84.,88.);
-    float bay=(1.-smoothstep(4.1,7.4,abs(rel.x)))*(1.-smoothstep(.5,7.5,rel.y));
+    // Longer waves refract gently into the lee of the stone slip.
+    float bay=(1.-smoothstep(2.7,8.6,abs(rel.x)))*(1.-smoothstep(.13,13.8,rel.y));
     vCove=bay;
     float nyquist=1.-smoothstep(95.,235.,length(rel));
     vPoint=position+vec3(0.,z.x*nyquist,0.);
@@ -167,12 +168,12 @@ const glints=`
     vec2 mixedSea=crossSea.rg*alternate;
     float spread=.22+.48*smoothstep(.129,.641,drift.g+.14*bend.x);
     vec2 slope=vSlope*(1.-smoothstep(.61,4.,footprint))+
-       energy*(1.-.812*vCove)*(rolls*.747+capillary*.699+mix(swell,mixedSea,spread)*.682+ripples*.161);
+       energy*(1.-.491*vCove)*(rolls*.747+capillary*.699+mix(swell,mixedSea,spread)*.682+ripples*.161);
     // Keep the roughness of a gust after the smallest waves drop below
     // the pixel footprint. Each wave packet already stores a shorter,
     // independent spectrum in BA, with matching derivatives and mipmaps.
     vec2 burst=surge.ba*.721+longWind.ba*.336+crossSea.ba*alternate*.647;
-    float reach=(1.-.916*vCove)*smoothstep(4.,68.,d);
+    float reach=(1.-.73*vCove)*smoothstep(4.,68.,d);
     slope+=burst*reach*energy*.461;
     float driftLine=dot(.621*rolls+.314*capillary+.977*burst+.862*swell+.67*mixedSea+.437*ripples,v.xz)*reach*energy;
     float occ=0.;
@@ -208,23 +209,38 @@ const glints=`
     float sound=smoothstep(.0,.016,min(min(bankUV.x,bankUV.y),min(1.-bankUV.x,1.-bankUV.y)));
     float metres=mix(24.,edgeLand,sound);
     float offshore=smoothstep(.0,13.8,metres);
-    float waveSize=mix(.448,.136,farR)*mix(.029,1.,offshore);
+    float waveSize=mix(.446,.136,farR)*mix(.113,1.,offshore);
     uv+=clamp(steer,vec2(-.147),vec2(.147))*waveSize*mix(.33,1.,smoothstep(3.,13.,d));
     vec2 edge=min(uv,1.-uv);
     float live=smoothstep(.001,.047,min(edge.x,edge.y))*uReflecting*step(.0,uv0.w);
-    float lod=clamp(.016+.294*log2(1.+1.38*footprint)+.79*farR,.0,3.68);
-    vec3 picture=textureLod(uMirror,clamp(uv,.001,.999),lod).rgb;
+    // Project the pixel footprint through the actual displaced ray. A rough
+    // surface integrates across several reflected texels at a grazing angle.
+    vec2 mirrorPx=uv*vec2(textureSize(uMirror,0));
+    vec2 major=dFdx(mirrorPx),minor=dFdy(mirrorPx);
+    float area=max(dot(major,major),dot(minor,minor));
+    float lod=.097+.318*log2(1.+1.31*footprint)+.613*farR;
+    float disturb=clamp(.5*log2(max(1.,area*.563)),.0,3.44);
+    // Accumulate the unresolved variance of the short-wave train. Keep
+    // the shadow of the stone landing distinct when close to a mooring.
+    float disc=mix(.062,.905,smoothstep(.003,.169,footprint))*mix(.54,1.,1.-vCove);
+    float minimum=.153+disc*(.56+.332*energy)+.186*farR;
+    lod=clamp(.5*log2(exp2(2.*minimum)+exp2(2.*(lod*.282+disturb*.941))),.0,3.58);
+    vec2 tap=(length(major)>length(minor)?major:minor)/vec2(textureSize(uMirror,0));
+    tap=clamp(.242*tap,vec2(-.009),vec2(.009));
+    vec3 picture=.5*(textureLod(uMirror,clamp(uv+tap,.001,.999),lod-.214).rgb+
+                   textureLod(uMirror,clamp(uv-tap,.001,.999),lod-.214).rgb);
     vec3 haze=mix(vec3(.139,.173,.232),vec3(.057,.081,.124),uTwilight);
     vec3 reflectColour=mix(mix(.46*sky,haze,.21),picture,live);
     float blue=smoothstep(.23,.77,drift.g+.244*bend.x);
     vec3 body=mix(vec3(.013,.028,.033),vec3(.022,.037,.049),blue)*(1.-.45*uTwilight);
-    body*=mix(1.,.144,vCove)*(.78+.255*energy);
+    float sheltered=smoothstep(.021,1.26,vCove+.25*vCove*(drift.g+.58*bend.y));
+    body*=mix(1.,.386,sheltered)*(.78+.255*energy);
     // Filter unresolved capillary waves without averaging away the wind
     // streaks. The surface appears darker under the lee of the headland.
     vec2 tidal=texture2D(uGrain,vec2(dot(p,vec2(.82,.572)),dot(p,vec2(-.572,.82)))/vec2(43.,12.4)+.17*bend-uTime*vec2(.0063,.0026)).rg;
     float catspaw=(tidal.r-.5)*(.544+.496*drift.r)+(tidal.g-.5)*.533;
     float gust=smoothstep(.193,.756,.67*drift.g+.33*drift.r+.159*catspaw);
-    float reflectance=mix(.105+.837*fresnel,.036+.947*fresnel,vCove);
+    float reflectance=mix(.105+.837*fresnel,.069+.905*fresnel,sheltered);
     vec3 c=mix(body,reflectColour,reflectance)*mix(1.,.312,occ);
     float mist=1.-exp(-.00083*max(0.,d-30.)*(.93+.33*bend.r));
     // Keep the scattering term in world space and tie the sharp highlights
@@ -232,17 +248,17 @@ const glints=`
     float sheen=1.-smoothstep(.01,.21,abs(ray.y-.038));
     float rake=clamp(dot(rolls+.31*capillary+.48*mixedSea,v.xz)*14.,-.84,.84);
     float ruffle=.056*rake+.193*catspaw+.083*(gust-.61);
-    c*=1.+ruffle*(1.-vCove*.826)*(1.-.633*farR);
+    c*=1.+ruffle*(1.-sheltered*.536)*(1.-.633*farR);
     c+=vec3(.021,.029,.045)*sheen*max(.0,rake+.214)*(.18+.82*gust)*(1.-.8*uTwilight);
     // Dark facets reflect the wooded bank. The longer wind streaks hide
     // the specular edge gradually at the lee of the sheltering headland.
     float brightFacet=smoothstep(-.037,.171,ray.y);
     float fresh=clamp((.324+.346*gust)*rake+26.38*driftLine,-1.,1.);
-    float turns=smoothstep(7.,71.,d)*(1.-.764*farR)*(1.-.931*vCove);
+    float turns=smoothstep(7.,71.,d)*(1.-.764*farR)*(1.-.748*sheltered);
     c*=1.+((.327+.276*catspaw)*fresh+.127*(brightFacet-.625)-.062)*turns;
     c+=mix(vec3(.022,.037,.053),reflectColour,.167)*(.015+.293*max(.0,fresh))*sheen*turns;
     float shelter=exp(-metres*.453);
-    c*=1.-shelter*(.262+.061*bend.r);
+    c*=1.-shelter*(.221+.048*bend.r);
     c=mix(c,haze*.904,min(.58,.61*mist));
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>

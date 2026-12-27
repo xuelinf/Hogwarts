@@ -191,7 +191,9 @@ ${fired?'uniform float uDraft; uniform vec4 uStove;'+carbonGrain:''}
         bool cambium=layer==40.&&vWeave.x>24.&&vWeave.x<63.;
         bool auburn=layer==36.&&vWeave.x>18.&&vWeave.x<22.;
         vec3 coord=vec3(vWeave,layer);
-        vec3 dye=texture(uTracery,coord).rgb;
+        vec4 fibres0=texture(uTracery,coord);
+        vec3 dye=fibres0.rgb;
+        float packNap=layer==41.?clamp(fibres0.a-.537,-.14,.155)*step(fibres0.a,.964)*1.000:0.;
         bool pile=layer<8.;
         bool velour=layer==41.;
         bool ticking=layer==7.&&abs(vWeave.x-912.)<2.22&&abs(vWeave.y-1.)<2.18&&abs(vSheen.x-.87843)<.0004&&textureSize(uTracery,0).z>54;
@@ -225,7 +227,7 @@ ${fired?'uniform float uDraft; uniform vec4 uStove;'+carbonGrain:''}
            dye*=.967+.069*tear;
            pocket=.758-lenticel;tooling=.374;
         }else if(layer==40.&&vWeave.x>16.)dye=mix(vec3(.66,.62,.57),dye,.38);
-        if(velour)dye=vec3(.423+dye.r*.877);
+        if(velour)dye=vec3(.423+dye.r*.877+.968*packNap);
         if(pile)dye=clamp(mix(vec3(1.),dye*2.056,layer==7.?.64:.82),vec3(.28),vec3(1.62));
         if(ticking){
             vec2 repeatL=(vWeave-vec2(912.,0.))*2.501;
@@ -258,7 +260,7 @@ ${fired?'uniform float uDraft; uniform vec4 uStove;'+carbonGrain:''}
         if(treePaper)relief=mix(vec3(.0,.0,1.),relief,.191);
         if(cambium)relief=mix(vec3(.0,.0,1.),relief,.176);
         if(!pile&&!rind)relief=vec3((dye.rg-.5)*.043,1.);
-        if(velour)relief=vec3(nap,.86);
+        if(velour){relief=vec3(nap,.86);roughnessFactor=clamp(roughnessFactor-.637*packNap,.571,.957);}
         if(ticking){
             relief.xy*=1.-.31*weaveStrength;
             float resolution=max(.00051,.5*(length(u)+length(v)));
@@ -331,7 +333,7 @@ ${fired?'uniform float uDraft; uniform vec4 uStove;'+carbonGrain:''}
             float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
             vec3 fibre=sqrt(max(diffuseColor.rgb,vec3(.003)));
             float pileLight=.025+.715*pow(grazing,2.877);
-            float strain=.95+.16*sin(dot(vWeave,vec2(7.15,-4.39)))+.113*cos(vWeave.y*39.+vWeave.x*5.);
+            float strain=.95+1.562*packNap+.16*sin(dot(vWeave,vec2(7.15,-4.39)))+.113*cos(vWeave.y*39.+vWeave.x*5.);
             vec3 bounce=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
             if(ticking){
                 reflectedLight.indirectDiffuse*=.877+.13*clamp(vSheen.a,.05,1.);

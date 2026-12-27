@@ -1244,19 +1244,27 @@ function packetCoverage(m){
 function firCuticles(m){
   const gate=packetCoverage(m);
   const prior=m.onBeforeCompile,key=m.customProgramCacheKey();
-  m.customProgramCacheKey=()=>key+'.pine.whorl.3';
+  m.customProgramCacheKey=()=>key+'.pine.whorl.6';
   m.onBeforeCompile=(s,r)=>{
     prior.call(m,s,r);
-    s.vertexShader='attribute vec4 aWhorl;attribute vec2 aBud;centroid varying vec3 vBud;\n'+s.vertexShader
+    s.vertexShader='attribute vec4 aWhorl;attribute vec2 aBud;centroid varying vec4 vBud; flat varying float vLaterals;\n'+s.vertexShader
       .replace('#include <project_vertex>',`
-        vBud=vec3(aBud,aWhorl.w);
+        vBud=vec4(aBud,aWhorl.w,sign(vMapUv.x-.134765625));
         float progress=mod(aWhorl.w,2.);
+        vLaterals=0.;
         #ifdef USE_INSTANCING
           float span=length(cameraPosition.xz-instanceMatrix[3].xz);
           float gather=smoothstep(63.,107.,span)*(1.-step(1.5,aWhorl.w));
           float collar=1.-progress;
           transformed+=aWhorl.xyz*(gather*collar*collar);
           vBud.x=fract(aBud.x+dot(instanceMatrix[3].xz,vec2(.3291,.5136)));
+          // Both sides of a spray use one angular range. From close by
+          // the original needle scan is resolved. Only the intermediate
+          // angular sizes need a second image of the lateral growth.
+          float reach=span*1.539865/max(.32,projectionMatrix[1][1]);
+          float cohort=(vBud.x-.5)*1.95;
+          vLaterals=smoothstep(17.3,23.6,reach-cohort)
+                    *(1.-smoothstep(48.5,64.8,reach-3.*cohort));
         #endif
         // Shorten the bare part of the photographed rachis, vary its
         // attack angle, and keep normal and colour maps registered.
@@ -1276,21 +1284,47 @@ function firCuticles(m){
         #endif
         #include <project_vertex>
       `);
-    // The real alpha is retained on the outer margin of each spray. Only
-    // the lower midrib gets a coverage floor, letting individual bud tips
-    // and the gaps between them finish the silhouette against the sky.
+    // Blend the original needle scan with cuttings only in the range
+    // where a branch is legible but individual needles become subpixel.
     s.uniforms.uSprayCoverage=gate;
-    s.fragmentShader='uniform float uSprayCoverage;centroid varying vec3 vBud;\n'+s.fragmentShader;
+    s.fragmentShader='uniform float uSprayCoverage;centroid varying vec4 vBud; flat varying float vLaterals;\n'+s.fragmentShader;
+    s.fragmentShader='uniform highp sampler2DArray uTracery;uniform float uSpecimen;\n'+s.fragmentShader;
+    // Derivatives are calculated before the alpha test. Use the same
+    // needle coordinates for pigment and relief even at cutout edges.
+    const relief=T.ShaderChunk?.normal_fragment_maps;
+    if(relief&&m.normalMap){
+      const normalRead=relief.replaceAll('texture2D( normalMap, vNormalMapUv )',
+        '(resolvedNeedles?textureGrad(normalMap,vNormalMapUv,needleX,needleY):textureLod(normalMap,vNormalMapUv,paintLevel+needleScale))');
+      s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',
+         '#ifdef USE_NORMALMAP\n  vec2 reliefSize=vec2(textureSize(normalMap,0));\n  float needleScale=.5*log2((reliefSize.x*reliefSize.y)/(needleSize.x*needleSize.y));\n#endif\n'+normalRead);
+    }
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
         float larch=step(1.5,vBud.z);
         float t=clamp(vBud.z-2.*larch,0.,1.);
         float lateral=(vMapUv.x-.134765625)*9.4814815;
         float px=max(fwidth(t),.359*fwidth(lateral));
         float blur=smoothstep(.023,.197,px);
-        vec4 fir=texture2D(map,vMapUv,.057+.498*blur-larch*(.281+.197*blur));
+        // Only minified needles use the area of the projected scan.
+        // Keep the native directional filter for the original larch
+        // and whenever a visitor approaches the resolved needles.
+        vec2 needleX=dFdx(vMapUv),needleY=dFdy(vMapUv);
+        float axial=max(dot(needleX,needleX),dot(needleY,needleY));
+        float needleArea=max(abs(needleX.x*needleY.y-needleX.y*needleY.x),.113*axial);
+        float paintBias=.057+.498*blur-larch*(.281+.197*blur);
+        vec2 needleSize=vec2(textureSize(map,0));
+        float paintLevel=.5*log2(max(1.,needleArea*needleSize.x*needleSize.y))-.142;
+        bool resolvedNeedles=larch>.5||px<.041;
+        vec4 fir;
+        if(resolvedNeedles){
+          float span=exp2(paintBias);
+          fir=textureGrad(map,vMapUv,needleX*span,needleY*span);
+        }else{
+          fir=textureLod(map,vMapUv,paintLevel+paintBias);
+        }
         float arc=.078*sin(6.342*t)-.058*t;
         float off=abs(lateral-arc*(1.-.56*blur));
-        float gather=smoothstep(55.,182.,length(vViewPosition))*(1.-larch);
+        float sprayRange=length(vViewPosition);
+        float gather=smoothstep(55.,182.,sprayRange)*(1.-larch);
         float extent=.069+.109*blur-.033*t+.096*gather;
         float stem=(1.-smoothstep(.54*extent,extent+.014,off))*(1.-smoothstep(.526,.802,t));
         float leafAlpha=fir.a;
@@ -1312,8 +1346,64 @@ function firCuticles(m){
           float core=smoothstep(.319,.756,blur)*.443*falloff;
           alpha=max(stem,max(core,leafAlpha*mix(.742,1.,falloff)));
         }
+        // A short bare leader carries a second set of lateral sprays.
+        // Its centre follows the twisted branch. The source is bounded
+        // inside the silhouette, so a card edge cannot close the tip.
         float edgeGap=alpha-(.363-.073*blur);
-        float band=clamp(.638*fwidth(alpha),.032,.31);
+        vec3 varnish=vec3(1.);
+        float wing=mix(vBud.w,lateral,.318);
+        float spread=(.615+.173*(vBud.x-.5))*wing;
+        vec2 leader=vec2(spread,t);
+        vec2 tx=dFdx(leader),ty=dFdy(leader);
+        if(larch<.5){
+          float vane=.64+.36*smoothstep(12.,51.,sprayRange);
+          float lower=(1.-smoothstep(.081+.061*blur,.126+.147*blur,abs(wing)))*(1.-smoothstep(.655,.943,t));
+          float basal=max(lower,fill*(.276+.33*blur)*vane);
+          // Carry the irregular edge of the photographed needles
+          // through the handoff. Keep the opening below each tip.
+          float breast=1.-smoothstep(.541,.882,abs(wing));
+          float crown=smoothstep(.131,.437,t)*(1.-smoothstep(.678,.989,t));
+          float forward=breast*crown*(1.-vLaterals);
+          float density=max(alpha+forward*(0.096+.053*blur),basal);
+          float apical=smoothstep(.117,.452,abs(vBud.w));
+          float taper=(1.-smoothstep(.863,.997,t)*apical)*(1.-smoothstep(.86,1.038,abs(vBud.w)));
+          // Use the two fir cuttings in the top half of the existing
+          // twig atlas. The fully resolved needles keep their own scan.
+          float footprint=max(dot(tx,tx),dot(ty,ty));
+          ivec3 sheet=textureSize(uTracery,0);
+          if(vLaterals>.001&&uSpecimen>.5&&sheet.z>55&&footprint<0.060025){
+            float seed=vBud.x;
+            float right=step(.51,fract(seed*3.671+.354));
+            float side=seed>.507?spread:-spread;
+            float bend=(seed-.5)*.68*t*(1.-t);
+            float halfWidth=mix(.823,.987,smoothstep(.043,.33,t));
+            float centre=mix(.469+.126*t,.506-.005*t,right);
+            float lengthAlong=.032+t*mix(.72,.984,fract(seed*9.31))+.19*side*side*(seed-.5);
+            vec2 st=vec2(centre+side*halfWidth+bend,lengthAlong);
+            vec2 at=.5*(clamp(st,vec2(.022),vec2(.976))+vec2(right,1.));
+            // The original scan keeps anisotropic filtering. For the
+            // lateral tuft integrate an area from the projected footprint,
+            // capped on grazing shoots to stay inside its own quadrant.
+            float size=sqrt(footprint);
+            float area=max(abs(tx.x*ty.y-tx.y*ty.x),.26*footprint);
+            float taps=.391*float(sheet.x);
+            float lod=.5*log2(max(1.,area*taps*taps));
+            vec4 spray=textureLod(uTracery,vec3(at,55.),lod);
+            float edge=1.-smoothstep(.866,.996,t)*smoothstep(.135,.44,abs(side));
+            float gap=spray.a*edge-mix(.186,.121,smoothstep(.012,.096,size));
+            gap=min(gap,min(min(st.x,1.-st.x),.99-st.y)*3.);
+            float ink=smoothstep(-.054,.359,gap);
+            float useSpur=vLaterals*(1.-smoothstep(.104,0.245,size))*(.667+.333*smoothstep(.004,.065,size));
+            float connected=max(basal,max(ink,leafAlpha*.647));
+            density=mix(density,connected,.749*useSpur);
+            vec3 base=mix(vec3(.39,.344,.204),vec3(.38,.389,.282),right);
+            vec3 dye=clamp(spray.rgb/(base*max(.086,spray.a)),.41,1.71);
+            varnish=mix(vec3(1.),dye,.422*ink*useSpur);
+          }
+          edgeGap=density*mix(1.,taper,.95)-(.324-.082*blur);
+        }
+        float band=clamp(.638*mix(fwidth(edgeGap),fwidth(alpha),larch),.032,.31);
+        band+=(.115*blur+.049)*(1.-larch);
         float needleMask=mix(step(0.,edgeGap),smoothstep(-band,band,edgeGap),uSprayCoverage);
         if(needleMask<.077)discard;
         vec3 twig=vec3(.119,.084,.051);
@@ -1325,17 +1415,28 @@ function firCuticles(m){
           vec3 hue=mix(vec3(.718,.937,.636),vec3(1.244,1.178,.792),age);
           growth*=hue*(.705+.506*vBud.y+.214*t);
         }
-        diffuseColor.rgb*=sap*growth*(.916+.135*t+.111*(vBud.x-.5));
+        diffuseColor.rgb*=varnish*sap*growth*(.916+.135*t+.111*(vBud.x-.5));
       `).replace('#include <alphatest_fragment>','')
       .replace('#include <opaque_fragment>','#include <opaque_fragment>\n gl_FragColor.a=needleMask;')
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
-        float reverse=clamp(-dot(normal,mat3(viewMatrix)*normalize(vec3(-.46,.36,-.81))),0.,1.);
+        vec3 duskRay=mat3(viewMatrix)*normalize(vec3(-.46,.36,-.81));
+        float reverse=clamp(-dot(normal,duskRay),0.,1.);
         float duskLight=(.183+.191*reverse)*(.513+.487*vGi.w)*clamp(uLuminance,.37,1.2);
         vec3 hazeNeedles=vec3(.012,.017,.013)*(.34+.66*vBud.y)*(.47+.53*t);
         reflectedLight.indirectDiffuse+=(material.diffuseContribution*vec3(.951,1.,.793)+hazeNeedles)*duskLight;
         reflectedLight.indirectSpecular*=.78-.418*blur;
         reflectedLight.directSpecular*=.74-.468*blur;
+        if(larch<.5){
+          // Sky light filters through young growth and the lit side of
+          // the whorl. Keep older wood at the base under the crown.
+          float back=max(.0,dot(-vViewPosition,duskRay))/max(.1,sprayRange);
+          float leafage=smoothstep(.021,.566,t)*(.26+.44*vBud.y+.3*vBud.x);
+          float energy=(0.011+0.064*back*back+0.061*reverse)*(.392+.608*vGi.w);
+          float rim=1.-smoothstep(.018,.326,edgeGap);
+          vec3 pigment=sqrt(max(vec3(.004),material.diffuseContribution))*vec3(.98,.946,.684);
+          reflectedLight.indirectDiffuse+=pigment*leafage*(energy+.043*rim)*clamp(uLuminance,.37,1.2);
+        }
       `);
   };
   m.needsUpdate=true;
@@ -1916,8 +2017,9 @@ const rush=`
    }
    float margin=length(vCampus.xz-vec2(-186.5,-64.1));
    float underPines=1.-smoothstep(13.,26.,margin);
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.727,.752,.801),underPines);
-   float transmission=mix(.113+.091*growth,.143+.203*growth,stem)*(1.-.471*underPines);
+   float ringShelter=underPines*(1.-smoothstep(-185.75,-177.,vCampus.x));
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.727,.752,.801),underPines)+vec3(.185,.175,.142)*ringShelter;
+   float transmission=mix(.113+.091*growth,.143+.203*growth,stem)*(1.-.471*underPines+.288*ringShelter);
    float scatter=0.;
 `;
 const plumes=`
@@ -2024,6 +2126,124 @@ function surface(m,kind,stock){
 // faces sampled very little of the sky at the drain. Keep their contact
 // points and LOD indices, soften the fold and light the visible upper face.
 function MarchLitter(zone){
+  // Rigid offsets in 0.1 mm (Y) and mm (Z), measured after folding.
+  const runnel={
+    195238148:[-63,0],196078081:[-37,0],196188206:[-50,0],196858126:[-54,0],201978174:[-61,0],204768146:[-37,0],
+    278088042:[-64,0],345788009:[-21,0],293567979:[-125,0],376168073:[-34,0],363358035:[-39,0],179668010:[-149,0],
+    154937924:[-155,0],321471820:[-63,12],319501760:[-45,0],35271963:[51,0],116401969:[17,0],217642028:[-120,0],
+    214962020:[-127,0],474631989:[41,0],365861968:[24,0],196938131:[-77,0],204948300:[-71,0],278138146:[-57,0],
+    293387985:[11,0],360877986:[27,0],317837976:[-131,0],364648018:[-129,0],155688012:[-73,0],53751832:[-68,0],
+    54481893:[-52,0],144861875:[-48,0],146601769:[-63,0],294381936:[-54,0],297061853:[-44,0],345271766:[-70,0],
+    161372017:[-97,0],466862029:[-41,0],36231972:[70,0],7432016:[-114,0],344802030:[-119,0],365391991:[50,0],
+    195778170:[-69,0],320488268:[-41,-52],321038136:[-40,0],317958303:[170,0],350948061:[-39,0],345837967:[-138,0],
+    319177938:[-25,0],180838087:[-58,0],333368002:[-123,0],364908030:[-20,0],296928019:[36,0],52981845:[-33,0],
+    143861817:[-73,0],145261875:[-41,0],220211735:[-81,0],233411987:[-35,0],394381919:[-66,0],215102059:[-93,0],
+    344331942:[4,0],476871982:[57,0],195958184:[-65,0],318428207:[-35,0],318478138:[-40,0],350498170:[-62,0],
+    291997983:[-81,0],179158043:[-51,0],305358001:[-152,0],53711801:[-59,0],144111814:[-57,0],218561899:[-25,0],
+    219101743:[-71,0],227311863:[-42,0],345321896:[-39,0],343431810:[-66,0],232411991:[-22,0],444542011:[-125,0],
+    394352027:[-94,0],116011949:[28,0],115362013:[-38,0],218491951:[71,0],344282054:[-138,0],475412067:[-23,0],
+    205208177:[-55,0],277048169:[-66,-8],279578097:[-69,0],318298071:[23,0],333497984:[-151,0],364408009:[-149,0],
+    52351968:[-48,0],146681898:[-41,0],229621840:[-51,0],294641799:[-50,0],320821817:[-80,0],467151958:[-41,0],
+    466371963:[-59,0],218291901:[68,0],344641931:[-22,0],476431923:[27,0],250492047:[-122,0],203808194:[-66,0],
+    318518135:[-34,0],351568126:[-45,0],351638102:[-31,0],351728132:[-63,0],117788077:[26,0],118867998:[-64,0],
+    157188015:[-57,0],305728045:[27,0],304597979:[17,0],226811930:[-38,0],229891809:[-52,0],226611834:[-43,0],
+    228281812:[-38,0],293531777:[-23,0],295701883:[-24,0],295641873:[-36,0],320231947:[-74,0],319051811:[-57,0],
+    343741832:[-58,0],344761832:[-73,0],445642056:[-60,0],116662013:[-31,0],204088118:[-48,0],277778177:[-56,0],
+    353358213:[-30,0],293607982:[-146,0],294568009:[16,0],334327954:[-134,0],334018050:[25,0],360617990:[-157,0],
+    52171865:[-68,0],55131935:[-55,0],145701947:[-23,0],219721762:[-57,0],227951854:[-51,0],295701774:[-35,0],
+    321851916:[-49,0],319811786:[-57,61],33761971:[64,0],6001977:[14,0],199311932:[-53,0],216872000:[14,0],
+    216191978:[53,0],363232012:[39,0],506051908:[-23,0],505151967:[-26,0],504661987:[-47,0],505472008:[-143,0],
+    202848106:[-51,0],278198172:[-50,0],277808056:[-65,0],318548109:[-32,0],350098095:[-60,0],345218048:[17,0],
+    116717955:[-137,0],156588056:[-46,0],220581836:[-31,0],221731773:[-69,0],218561930:[-37,0],345201736:[-80,37],
+    345361808:[-50,0],233401999:[-57,0],233691997:[-40,0],444981957:[-47,0],157402013:[-78,0],199612017:[-101,0],
+    136608565:[-31,0],138768171:[42,0],139048097:[61,0],131698109:[139,0],138018205:[51,0],139568286:[357,0],
+    136948235:[132,0],135218278:[145,0],199718738:[-29,-77],201128668:[-23,0],199868638:[-36,0],200928653:[0,-36],
+    200938682:[-23,0],200198290:[353,0],199288024:[95,0],198978196:[109,0],204658142:[118,0],265558700:[-21,-18],
+    267028014:[137,0],268298151:[163,0],267438277:[158,0],267438091:[145,0],268398206:[156,0],266686710:[102,0],
+    255306947:[-20,0],331028217:[58,0],332888155:[128,0],333478295:[370,0],330568290:[73,-5],326978259:[66,0],
+    318506294:[54,0],324196742:[38,0],327136547:[200,0],400628177:[132,0],399788392:[365,0],7138408:[-33,0],
+    6848431:[-37,0],55441374:[0,26],57691332:[0,87],57321331:[-32,7],51951599:[394,0],56332047:[49,0],
+    59321789:[43,0],56431822:[92,0],54581709:[140,0],122871365:[-26,0],122501280:[0,110],122731294:[-30,0],
+    122731747:[45,0],126701834:[61,0],201991349:[-27,0],204751873:[79,0],197871647:[395,0],201811649:[372,0],
+    252121313:[-36,0],254971347:[0,13],254081328:[-28,0],255201592:[384,0],256521728:[335,0],259243150:[53,0],
+    262043603:[43,0],254802925:[84,0],255563545:[84,0],319251299:[-23,50],321531386:[-20,0],322681740:[46,0],
+    317031878:[62,0],317521938:[36,0],395931330:[-28,0],396231837:[56,0],402321632:[377,0],398761893:[85,0],
+    396231855:[41,0],399631723:[116,0],397561879:[60,0],460741351:[-20,0],460931395:[-21,0],459051361:[-24,0],
+    458861690:[109,0],456161745:[361,0],459231725:[363,0],9031604:[-30,0],4551533:[-31,0],6411612:[-25,0],
+    513911633:[-27,0],136408682:[0,-50],137748707:[-35,0],137718680:[-31,-11],133428709:[-28,0],132968327:[375,0],
+    136008153:[153,0],133478262:[322,0],133708298:[140,0],137848162:[158,0],199398696:[0,-56],201238242:[127,0],
+    264728569:[-33,0],266678636:[-24,0],264908689:[0,-43],266648700:[0,-5],261398109:[29,0],266318099:[150,0],
+    264828343:[363,0],261986521:[183,0],333598713:[-24,-114],331378573:[-29,0],331718644:[-33,0],332128092:[109,0],
+    322666526:[184,0],396208636:[-20,0],396808595:[-29,0],398248647:[-22,0],400578331:[94,-26],395548293:[120,0],
+    394168191:[123,0],7948407:[-26,0],513998373:[-36,0],514068390:[-28,0],56821289:[-25,69],56591323:[-29,0],
+    59241397:[-37,0],57561907:[84,0],62201965:[22,0],55511740:[118,0],56531622:[363,0],121221319:[0,26],
+    122391812:[73,0],121411694:[357,0],127843266:[50,0],126903228:[35,0],125273065:[51,0],201461344:[0,27],
+    200571408:[-33,0],202761892:[85,0],198391719:[345,0],256391607:[368,0],251661761:[83,0],254541811:[79,0],
+    252681752:[74,0],254591724:[60,0],318171268:[0,6],318811989:[39,0],317941810:[56,0],326033876:[64,0],
+    397361350:[0,7],396692031:[74,0],392711690:[363,0],403691906:[94,0],401201637:[369,0],458591861:[131,0],
+    462561686:[353,0],462981914:[125,0],461941767:[136,0],9121592:[-25,0],514191563:[-24,0],513171534:[-30,0],
+    136028678:[0,-15],139568444:[380,0],129896995:[-25,0],198528711:[-34,0],266788698:[0,-71],265328681:[-21,0],
+    267508173:[154,0],269328085:[176,0],269668071:[148,0],251096214:[84,0],254146529:[206,0],256726637:[11,0],
+    332248630:[-28,-70],331798672:[-29,0],332398133:[125,0],332788040:[121,0],332998332:[115,-11],334098120:[128,0],
+    400638202:[121,0],395988118:[122,0],394827952:[-37,0],6818400:[-23,0],514088378:[-26,0],61721878:[46,0],
+    53351757:[122,45],59801928:[50,0],123811356:[-24,25],117861836:[130,0],119541789:[137,0],121461978:[159,0],
+    122071816:[138,0],122091764:[67,0],123561651:[368,0],118291899:[143,0],128093616:[34,0],131423257:[103,0],
+    130663287:[99,0],201041617:[396,0],202131787:[76,0],203871705:[85,0],255581372:[-22,0],253401345:[-33,5],
+    252341673:[99,15],254771816:[91,0],252911939:[97,0],258281816:[177,0],251261762:[71,0],318711312:[-29,0],
+    319161623:[371,0],322391959:[46,0],398641291:[-33,0],399411818:[91,0],461721376:[-21,0],459581823:[120,0],
+    462281696:[388,0],457351899:[109,0],461961856:[118,0],456883154:[86,0],135828626:[-25,0],136228641:[-31,0],
+    134988592:[-36,0],134416343:[-32,0],198898685:[0,-34],205398177:[140,0],201828294:[371,0],196488079:[86,0],
+    201778244:[121,0],198918308:[354,0],202948308:[377,0],198798275:[120,0],199168166:[119,0],197788240:[134,0],
+    267208645:[-21,0],268168621:[-29,0],269088258:[163,0],266568387:[385,0],263606666:[16,0],265196796:[38,0],
+    331298718:[0,-93],331148650:[-27,-49],332318636:[0,-72],331258019:[46,0],334798055:[142,0],331486527:[198,0],
+    396738645:[-21,0],396408127:[128,0],396338352:[94,-32],7208427:[-21,0],3948429:[-22,0],59001562:[367,0],
+    121351333:[0,86],120001339:[-29,0],119041710:[132,0],125881728:[46,20],125321613:[394,0],198371323:[-32,0],
+    201492043:[71,0],253651341:[-23,22],250721563:[395,0],255871797:[57,0],257561807:[187,0],265493402:[128,0],
+    319131413:[-21,0],320221403:[-30,0],317951705:[342,0],318391995:[47,0],316421737:[150,0],322111885:[53,0],
+    319311937:[54,0],322153119:[31,0],321952918:[47,0],398501333:[0,49],393081696:[57,0],400271671:[363,0],
+    399121784:[56,0],460591309:[-29,0],460631334:[-30,82],459161739:[137,9],459463130:[94,0],453763470:[60,0],
+    458803356:[110,0],4471623:[-31,0],7761592:[-23,0],8091545:[-36,0],513591561:[-37,0],136248711:[0,-29],
+    137588180:[94,0],136568280:[357,0],133757029:[-34,0],130946400:[-38,0],200218673:[-23,0],198998143:[103,0],
+    269548264:[168,0],264238440:[370,0],332938629:[-37,0],333028642:[0,-52],327588341:[35,-40],337198293:[360,0],
+    330428348:[43,-28],325236669:[146,0],397468636:[-27,0],396238637:[-24,-47],393968239:[98,0],395008167:[135,0],
+    395038194:[108,0],4638448:[-23,0],7458348:[-29,0],5868389:[-430,-69],4598413:[-29,0],512558450:[-28,0],
+    59641632:[395,0],54681786:[123,0],55221842:[99,0],138943120:[32,0],128883773:[26,0],199481367:[-30,0],
+    199581342:[-33,0],198971779:[42,0],204701680:[98,16],197831760:[73,0],198381840:[92,0],194571851:[85,0],
+    252001311:[0,19],251711398:[-29,0],255681703:[68,47],261053510:[67,0],318661262:[-37,0],318591334:[0,15],
+    321601338:[168,0],322171343:[137,0],317801610:[381,0],318471640:[394,0],323551811:[52,0],398551374:[-37,0],
+    396631864:[58,0],463621790:[129,0],460441704:[143,0],460541738:[119,0],452493020:[43,0],455763340:[102,0],
+    5531640:[-264,39],514501646:[-333,34],515131602:[-30,0],136158213:[164,0],136537962:[-29,0],129106795:[-25,0],
+    133046459:[6,0],197278718:[261,0],199558690:[-28,0],200798655:[-20,0],201478693:[0,-123],199708153:[106,0],
+    267958624:[-35,0],267888271:[340,0],258926855:[17,0],258186617:[192,0],328328157:[38,0],327808096:[34,0],
+    334368123:[137,0],325546864:[-29,0],399648672:[0,-11],395277990:[-24,0],400418161:[130,0],397658230:[136,0],
+    398438219:[144,0],395808315:[100,0],397178225:[113,0],6838429:[-33,0],511528448:[-37,0],511708391:[-36,0],
+    54901402:[-25,0],57851313:[-29,94],60441861:[49,0],55041742:[107,0],121191730:[139,0],116081890:[133,0],
+    124001881:[58,0],122561654:[42,39],122041771:[54,0],200791352:[-32,0],198511298:[-32,97],199171378:[-26,0],
+    199211358:[-33,0],253801290:[0,45],252891337:[0,78],256611790:[139,0],251691858:[76,0],257833249:[28,0],
+    261642957:[29,0],256883214:[34,0],259443765:[74,0],320641261:[-32,2],320341371:[0,28],316171579:[383,0],
+    321833221:[83,0],325332939:[16,0],397351307:[0,30],397271800:[65,0],401811803:[87,0],394501827:[85,0],
+    457651800:[118,0],462911755:[116,0],456143236:[101,0],459623423:[103,0],455503142:[78,0],7891644:[-25,0],
+    511631667:[-21,0],512541623:[-35,0],134948676:[-32,0],137418677:[-37,0],130668030:[168,0],132287127:[-36,0],
+    198728613:[0,-120],200708675:[0,-52],197788298:[113,0],202998357:[368,0],267528630:[-35,0],264058673:[-32,0],
+    267638212:[165,0],264788273:[353,0],264408168:[122,0],261616183:[20,0],338208123:[113,0],332098210:[150,0],
+    331308193:[75,0],317376775:[13,0],332646833:[-34,0],397208724:[-29,-91],396358667:[-28,0],397148564:[-33,0],
+    396968110:[113,0],396648269:[110,0],6148391:[-21,0],512808422:[-29,0],56841360:[-31,0],59361790:[51,0],
+    56221843:[98,0],57931821:[34,0],120501333:[-23,0],123171391:[-22,0],117371606:[387,0],121361633:[376,0],
+    138372995:[65,0],136953083:[63,0],197431915:[91,0],200561847:[91,0],255021671:[370,0],254771884:[71,0],
+    256083854:[46,0],318371357:[-25,0],321541541:[372,0],316071912:[141,0],323573546:[76,0],322713594:[83,0],
+    399081368:[-20,0],399651349:[-31,0],399661803:[111,0],395031824:[68,0],459191403:[0,31],460041799:[119,0],
+    456083917:[75,0],5171610:[-35,0],514931672:[-310,7],515381573:[-21,0],511201540:[-24,0],138268370:[372,0],
+    134058264:[131,0],139378074:[53,0],132558203:[140,0],201338727:[-21,-53],198738689:[0,-118],200078331:[389,0],
+    201768217:[124,0],204808285:[332,0],198748100:[88,0],264638726:[0,-102],268598303:[379,0],269698446:[366,0],
+    264208175:[119,0],334288674:[-29,0],396528712:[-36,0],4898439:[-37,0],512668439:[-29,0],57941324:[-29,0],
+    56621410:[-34,0],58911311:[-37,0],55911879:[106,0],122971350:[-25,0],122551287:[0,43],121461413:[-25,0],
+    119541786:[154,0],134603098:[45,0],200461291:[-22,0],200381741:[345,0],205051978:[68,0],200631633:[391,0],
+    200631698:[79,0],202171937:[58,0],197041887:[111,0],254321295:[-25,56],250841830:[75,0],258581728:[174,36],
+    263993510:[147,0],320151680:[371,0],316891908:[106,0],316191563:[396,0],318001636:[392,0],328013619:[38,0],
+    396261294:[-21,0],398111981:[89,0],396751669:[382,0],461131396:[-26,0],458921381:[-21,0],460121761:[127,0],
+    458221873:[112,0],460501540:[366,0],456491775:[124,0],453983352:[75,0],460253479:[73,0],511771605:[-36,0],
+    513781592:[-20,0],
+  };
   const corners=[0,1,2,7,2,3,4,7,4,5,6,7,6,0,7];
   const pigment=[.879,1.053,.934,.972,.825,.942,1.084,1.149];
   const unique=[0,1,2,5,6,9,10,3];
@@ -2049,6 +2269,8 @@ function MarchLitter(zone){
           shoot.setXYZW(i+a,u0[corner],v0[corner],phase,fallen?1:0);
         }
         if(!fallen)continue;
+        const bed=(node.userData.uid==='M0092'||node.userData.uid==='M0094')
+          ?runnel[Math.round((p.getX(i)+10)*1000)*10000+Math.round((p.getZ(i)-30)*1000)]:null;
         let floor=Infinity;
         for(const u of unique)floor=Math.min(floor,p.getY(i+u));
         const age=fract(p.getX(i)*11.371+p.getZ(i)*7.091+i*.01832);
@@ -2071,7 +2293,9 @@ function MarchLitter(zone){
         }
         for(let k=0;k<15;k++){
           const j=i+k,a=shades[corners[k]];
-          p.setY(j,a[0]);c.setXYZ(j,a[1],a[2],a[3]);n.setXYZ(j,a[4],a[5],a[6]);
+          if(bed){p.setY(j,a[0]+bed[0]*.0001);p.setZ(j,p.getZ(j)+bed[1]*.001)}
+          else p.setY(j,a[0]);
+          c.setXYZ(j,a[1],a[2],a[3]);n.setXYZ(j,a[4],a[5],a[6]);
           l.setXYZW(j,a[7],a[8],a[9],a[10]);
         }
         adjusted++;

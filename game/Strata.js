@@ -92,6 +92,25 @@ const ruts=`
   vec2 rq=dFdx(district),rt=dFdy(district);
   vec2 bq=dFdx(bend),bt=dFdy(bend);
   ${wheelTracks}
+
+  // Under the western stand the bed is loose, not a puddle. Use the
+  // unshaded grade to keep the rock faces and the worn road unchanged.
+  vec2 hollow=(district-vec2(-189.2,66.3));
+  float screenBed=(1.-smoothstep(100.,576.,dot(hollow,hollow)))*(1.-halo);
+  screenBed*=smoothstep(.51,.921,(nonPerturbedNormal*mat3(viewMatrix)).y);
+  // Return to the original receiver before the surveyed cart lamp.
+  screenBed*=1.-smoothstep(-185.75,-177.,district.x);
+  if(screenBed>.001){
+      // Diffuse return from a layer of settled needles below the green
+      // moss. Preserve both the measured grain and the footprint map.
+      float tone=dot(diffuseColor.rgb,vec3(.298,.587,.115));
+      float fibre=1.-smoothstep(.012,.115,tone);
+      vec3 under=vec3(.096,.079,.056)*(.62+sqrt(max(.001,tone))*.99);
+      diffuseColor.rgb+=under*(0.357*screenBed*fibre);
+      float loosen=screenBed*(.49+.51*fibre);
+      normal=normalize(mix(normal,nonPerturbedNormal,0.548*loosen));
+      roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.81+.073*fibre),screenBed*.914);
+  }
   float footprint=trailContact(district);
   diffuseColor.rgb*=footprint;
 `;
@@ -106,6 +125,13 @@ export function track(s,trail){
         float edgeSky=.049*(1.-smoothstep(68.,127.,abs(district.y-68.)))*smoothstep(145.,172.,-district.x);
         incident.rgb=mix(vGi.rgb,roadside*contact,halo)+edgeSky*vec3(.879,.982,1.192)*(.4+.6*contact);
         incident.a=mix(vGi.a,contact*.936,halo);
+        // Broad sky seen between the tree crowns. A dense understory,
+        // tree feet and contact shadows retain their occlusion.
+        float canopy=screenBed*(.58+.42*incident.a);
+        incident.rgb+=vec3(.874,.947,1.068)*(0.123*canopy);
+        reflectedLight.directSpecular*=1.-0.645*screenBed;
+        reflectedLight.indirectSpecular*=1.-0.398*screenBed;
+
         // The wagon stands at the west end of the wooden bridge. The
         // original trail remains continuous in R. A spare region in GBA
         // carries receiver occlusion, lamp irradiance and a visibility cone.

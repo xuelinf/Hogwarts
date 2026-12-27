@@ -53,7 +53,7 @@ test('all static import map targets and shipped media resolve',async()=>{
   const html=String(await read('index.html'));
   const im=JSON.parse(html.match(/<script type="importmap">(.+?)<\/script>/)[1]);
   for(const p of Object.values(im.imports))assert.ok(await stat(new URL(p,root)));
-  for(const file of ['README.md','docs/english.md','docs/development.md','docs/hosting.md','CREDITS.md']){
+  for(const file of ['README.md','docs/release-2.3.md','docs/english.md','docs/development.md','docs/hosting.md','CREDITS.md']){
     for(const [,s] of String(await read(file)).matchAll(/\]\(([^)]+?)\)/g)){
       if(s.startsWith('http')||s.startsWith('#'))continue;
       assert.ok(await stat(new URL(s,new URL(file,root))));

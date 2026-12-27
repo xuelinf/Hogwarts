@@ -1,6 +1,7 @@
 /** Optional renderer for the supplied vertex lighting. Core asset loader stays independent. */
 import * as T from 'three';
 import {study,distillery} from '../game/Phials.js';
+import {deskShade} from '../game/Inkstone.js';
 import {streaming} from '../game/Resources.js';
 import {lastLight,placeSun} from '../game/Breaklight.js';
 import {transfer} from '../game/Transfer.js';
@@ -25,6 +26,7 @@ import {libraryLight} from '../game/Scriptorium.js';
 import { Mist } from './Mist.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import {glasswork,optic,glaze} from '../game/Optics.js';
+import {dryLead} from '../game/Quarries.js';
 import {watchPane,watchGlass} from '../game/NightWatch.js';
 import {strata,shoreBed,track,upright} from '../game/Strata.js';
 import {textile,napShader} from '../game/Nap.js';
@@ -66,6 +68,7 @@ function installStandard(m, shared, em, role, surface=null, field=null, zone=nul
   const fabric=textile(m);
   const trail=m.name.startsWith('Loch · Slate, wheel ruts');
   const optical=optic(m);
+  const leadStrip=m.name==='Glen • lead'&&/^(I03|I04|I11)$/.test(zone);
   const writing=m.name==='Folio • laid writing paper';
   const billet=cinder(m.name,zone);
   const charcoal=/Char and spalling \| Hot|Copper burner \| Crazed charcoal/.test(m.name);
@@ -91,7 +94,7 @@ function installStandard(m, shared, em, role, surface=null, field=null, zone=nul
      m.transparent=optical!=='fluid';m.opacity=1.;
      if(optical==='reading'||optical==='bottle')m.side=T.FrontSide;
   }
-  m.customProgramCacheKey=()=> 'campus.03.'+variant+finish+porch+(stack?'.stack':'')+(course?'.registered':'')+(surface?'_receiver':'');
+  m.customProgramCacheKey=()=> 'campus.03.'+variant+finish+porch+(leadStrip?'.fret':'')+(stack?'.stack':'')+(course?'.registered':'')+(surface?'_receiver':'');
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,shared,{ uHeat:U(thermal), uScales:U(flags),uEmitGain:scalar,uEmitFloor:bias });
     if(surface) Object.assign(shader.uniforms,surface);
@@ -260,6 +263,7 @@ function installStandard(m, shared, em, role, surface=null, field=null, zone=nul
       `);
     }
     if(optical)glaze(shader,optical);
+    if(leadStrip)dryLead(shader);
     if(stack)library(shader);
     if(course)register(shader,course);
     if(bay)citrus(shader,bay);
@@ -386,6 +390,7 @@ export async function createLook(scene, campus, renderer) {
       if(/Covered bridge \| horn|C • Lantern • (amber|cloudy)/.test(m.name))m.userData.footbridge='lamp';
       if (role==='water'||role==='volume')continue;
       recs.push(installStandard(m,uniforms,em,role,null,(m===field?.crag||m===field?.soil)?field:null,z.id));
+      if(z.id==='I11'&&m.name==='Range • table')extra.push(deskShade(m));
     }
     z.group.traverse(o=>{
       if(!o.isMesh)return;

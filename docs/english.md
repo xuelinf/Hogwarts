@@ -6,6 +6,12 @@ A walkable 3D campus set in the Scottish Highlands at dusk. Built with Three.js 
 
 The repository contains the web runtime, vendored browser libraries, source for the local launcher, tests and a data manifest. **The full campus is distributed separately.** A clone alone supports code tests. Playing the world requires matching ZIP packs or a compatible asset endpoint from the maintainer.
 
+## Version 2.3.0
+
+Look closely at the wax seal and parchment on the library desk, the leading on the stained glass and the lanterns along the bridge. The canopy cloth moves around fixed ties, and the water filters reflected edges as you turn. The field guide covers 409 floors and landings plus 44 outdoor stops.
+
+Use asset version `hc-de62b37b252976c3`. Keep the old directory intact until the new build has been verified. [Field notes and limitations in Chinese](release-2.3.md).
+
 ## Launch with data packs
 
 Place all matching core archives under `packs/`. Use Python 3.8 or later. On Windows replace `python3` with `py -3`.

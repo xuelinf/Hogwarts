@@ -2,9 +2,11 @@
 // The projection and opaque scene are those of this frame, not the previous
 // view. A mirrored lake camera and the material warmup never take a copy.
 import * as T from 'three';
+import {isQuarry,bevels,kiln,sheetKit} from './Quarries.js';
 const U=value=>({value});
 export function optic(m){
    const name=m.name;
+   if(isQuarry(m))return 'quarry';
    if(name==='magnifying_glass_01_lense')return 'reading';
    if(name.includes('Phial • tincture of'))return 'fluid';
    if(name.includes('Range • Phial •')||name==='Folio • flint')return 'bottle';
@@ -13,7 +15,8 @@ export function optic(m){
    return '';
 }
 export function glasswork(r,uniforms){
-   const gl=r.getContext();
+   const gl=r.getContext(),kit=sheetKit();
+   Object.assign(uniforms,kit.uniforms);
    const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
    target.texture.name='View through crown glass';
    Object.assign(uniforms,{uPrior:U(target.texture),uThrough:U(new T.Vector2()),uPane:U(0)});
@@ -22,6 +25,7 @@ export function glasswork(r,uniforms){
       copied=false;active=null;uniforms.uPane.value=0;
       const p=cam.position;
       inside=p.y>52.3&&p.y<62&&p.x< -11&&p.x> -47&&p.z> -47&&p.z< -8;
+      if(!inside&&p.y>61&&p.y<84.5&&Math.hypot(p.x+17.5,p.z+40.5)<7.2)inside=true;
       const dock=p.x> -103&&p.x< -67&&p.z>58&&p.z<97&&p.y<20;
       const lodge=p.x< -243&&p.x> -263&&p.z< -101&&p.z> -126;
       const fountain=p.y>53&&p.y<61&&Math.abs(p.x+41.62)<8.43&&Math.abs(p.z-34.46)<8.43;
@@ -53,15 +57,17 @@ export function glasswork(r,uniforms){
    };
    return {frame,take,attach(o){
       const what=optic(o.material);if(!what)return;
+      if(what==='quarry'){bevels(o.geometry);kit.load()}
       const was=o.onBeforeRender,order=o.renderOrder;
       if(what!=='fluid')o.onBeforeRender=function(...args){
          was.apply(this,args);
          take();
       };
       return ()=>{o.onBeforeRender=was;o.renderOrder=order};
-   },finish(){active=null;uniforms.uPane.value=0},dispose(){target.dispose()}};
+   },finish(){active=null;uniforms.uPane.value=0},dispose(){kit.dispose();target.dispose()}};
 }
 export function glaze(s,type){
+  if(type==='quarry'){kiln(s);return}
   // Cut liquid menisci render before their glass envelopes.
   if(type==='fluid'){
      s.fragmentShader=s.fragmentShader.replace('outgoingLight=aerial(outgoingLight,vCampus);',`

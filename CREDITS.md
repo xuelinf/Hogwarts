@@ -154,11 +154,13 @@ Contains modified Copernicus Sentinel data 2024, 2025.
 | 文件 | 在场景中的用途 |
 | --- | --- |
 | `freestone.png` | 切面浅色石材的孔隙和矿物细节 |
+| `blown.png` | 吹制玻璃拉丝与气泡的灰度样片。玻璃轮廓、铅条和窗后景物由三维场景提供 |
 | `quarterOak.png` | 橡木锯切方向和木纹 |
 | `ivies.png`、`autumn.png` | 攀缘植物和秋叶 |
 | `botany.png`、`monstera.png` | 温室植物叶面 |
 | `heath.png`、`betula.png` | 林下植物和桦叶 |
 | `hessian.png` | 粗纺织物 |
+| `velour.ray` | 由生成的绒面材料样片提取的明暗纹理，与既有织纹和纤维方向混合。流式版本位于 `stream/grain/` |
 | `spurs.png` | 树冠梢端的小枝与薄叶轮廓，近处的独立叶片另用秋叶与植物图层 |
 | `ticking.png` | 四间寝室内的细亚麻布面与缝边 |
 | `grass/trampled.png` | 球场被压弯的草茎，与实测草地混合 |
