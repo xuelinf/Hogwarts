@@ -154,6 +154,7 @@ export class Mechanisms{
     if(g.kind==='gambit')return this.salon?.next()||g.label;
     if(g.kind==='counter')return g.label+'  '+g.step*10+' → '+((g.step+1)%10)*10;
     if(g.extra==='chest')return g.goal?'合上球箱':g.label;
+    if(g.extra==='pippins')return g.goal?'合上果箱':g.label;
     return labels[g.kind]?.[g.goal?1:0]||g.label;
  }
  point(g,to){return to.copy(g.focus).applyMatrix4(g.m.matrix)}
@@ -210,7 +211,10 @@ export class Mechanisms{
           const theta=Math.max(-1.44,Math.min(1.44,Math.atan2(Math.sin(turn),Math.cos(turn))));
           const scan=Math.tanh(Math.sin(u*1.65+.38*Math.sin(u*2.2))*5.6)*a.gain+.178*Math.cos(u*3.14);
           const goal=theta*near+scan*(1.-near*.866);
-          let k=1.-Math.exp(-Math.min(.1,t-(a.last??(t-.09)))*11.6);
+          // A timeline scrub may move backwards. Settle to this pose without
+          // extrapolating a negative time step in the damping integrator.
+          const delta=t-(a.last??(t-.09));
+          const k=delta<0 ? 1 : -Math.expm1(-Math.min(.1,delta)*11.6);
           a.amount+=k*(goal-a.amount);a.last=t;
        }else if(a.mode==='balance')a.amount=sin(u+sin(u)*.018)*a.gain;
        else if(a.mode==='hover'){

@@ -60,3 +60,26 @@ test('all static import map targets and shipped media resolve',async()=>{
     }
   }
 });
+
+test('the campus album covers all navigable floors with pinned photos',async()=>{
+  const gallery=String(await read('ui/album.html'));
+  const list=JSON.parse(gallery.match(/^const all=(\[.*\]);$/m)[1]);
+  const required=manifest.packs.filter(p=>!p.optional).flatMap(p=>p.files.map(f=>f[0]));
+  const frames=new Set(required.filter(f=>f.startsWith('craft/views/')&&f.endsWith('.jpg')));
+  const floors=list.filter(x=>x.code);
+  assert.equal(new Set(list.map(x=>x.id)).size,list.length);
+  assert.equal(new Set(floors.map(x=>x.code)).size,100);
+  assert.equal(floors.length,409);
+  assert.equal(list.length-floors.length,44);
+  for(const x of list){
+    assert.match(x.id,/^[a-zA-Z0-9_-]+$/);
+    assert.equal(x.pos.length,3);
+    assert(x.pos.every(Number.isFinite));
+    assert.ok(x.frame[0]>0&&x.frame[1]>0&&x.floor>=0&&x.floor<=x.total);
+    assert.ok(frames.delete('craft/views/'+x.id+'.jpg'),x.id);
+  }
+  assert.equal(frames.size,0);
+  for(const name of ['craft/spurs.png','craft/ticking.png','craft/portico.ray','craft/soundings.ray','stream/grain/specimens.bin']){
+    assert.ok(required.includes(name),name);
+  }
+});

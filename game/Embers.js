@@ -1,5 +1,6 @@
 import {asset} from './Resources.js';
 import * as T from 'three';
+import {seedBed,hearthVS,hearthFS,pileFS} from './Hearthwork.js';
 const U=value=>({value});
 export async function embers(){
   const r=await fetch(asset('craft/fire.rg'));
@@ -80,10 +81,61 @@ const fs=`
     #include <colorspace_fragment>
  }
 `;
-export function burning(o,shared,forge=false){
+// The reading room already has a full-size I12 firebox. The interactive
+// grate supplies the positions of actual splits in its four logs. Both
+// objects share one bed and one draft control, regardless of load order.
+const stoves=new WeakMap();
+function stove(shared){
+  if(stoves.has(shared))return stoves.get(shared);
+  const width=144,height=48;
+  const data=new Uint8Array(width*height*4);
+  const map=new T.DataTexture(data,width,height,T.RGBAFormat);
+  map.name='Charred oak / ignition sites';
+  map.minFilter=map.magFilter=T.LinearFilter;
+  map.needsUpdate=true;
+  const ends=Array.from({length:8},()=>new T.Vector4(0,0,0,0));
+  const state={heat:shared.uDraft||U(1.),bed:U(map),wood:U(ends)};
+  state.seed=(logs,wood=[])=>{
+    wood.forEach((v,j)=>ends[j].fromArray(v));
+    seedBed(data,width,height,logs,wood);
+    map.needsUpdate=true;
+  };
+  // Before the furniture streams in, retain a small fire on the base grate.
+  state.seed([[-.36,-.05,.179,.59,.129,.88],[.067,.04,.192,.43,.151,.94],[.46,-.08,.14,.33,.093,.86]]);
+  // A streamed field can be promoted while the fire is visible. Follow
+  // the original's lifetime instead of disposing the bed on that swap.
+  function release(event){
+    event.target.removeEventListener('dispose',release);
+    if(event.target!==shared.uFlue.value)shared.uFlue.value.addEventListener('dispose',release);
+    else map.dispose();
+  }
+  shared.uFlue.value.addEventListener('dispose',release);
+  stoves.set(shared,state);
+  return state;
+}
+
+function readingFire(o,shared,c,s){
+  let root=o;
+  while(root&&!root.userData.uid)root=root.parent;
+  if(root?.userData.uid!=='M1936'&&!/combustion[ _]above[ _]the[ _]andirons/.test(o.name))return null;
+  const orig=o.material,prior=o.visible,site=stove(shared);
+  const mat=new T.ShaderMaterial({name:'Embers / banked oak',
+    uniforms:{uDraft:site.heat,uBed:site.bed,uWood:site.wood,uTime:shared.uTime,uFlue:shared.uFlue,centre:U(c),extent:U(s)},
+    side:T.FrontSide,transparent:true,depthWrite:false,blending:T.CustomBlending,
+    blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
+    vertexShader:hearthVS,fragmentShader:hearthFS});
+  o.material=mat;o.visible=true;
+  return ()=>{o.visible=prior;o.material=orig;mat.dispose()};
+}
+export function burning(o,shared,forge=false,grate=null){
   const orig=o.material,prior=o.visible,src=o.geometry;
   if(!src.boundingBox)src.computeBoundingBox();
   const c=src.boundingBox.getCenter(new T.Vector3()),s=src.boundingBox.getSize(new T.Vector3());
+  if(!forge&&/oak/.test(orig.name)){
+    const restore=readingFire(o,shared,c,s);
+    if(restore)return restore;
+  }
   if(forge){
     // Each small brazier is anchored to its own animated socket. The new
     // integrator replaces the opaque flame hull, including its white corners.
@@ -91,11 +143,12 @@ export function burning(o,shared,forge=false){
     const box=new T.BoxGeometry(s.x,s.y,s.z).translate(c.x,c.y,c.z);
     box.userData.dynamicSurface=true;o.geometry=box;
   }
+  const wide=!!grate||/oak/.test(orig.name);
   const mat=new T.ShaderMaterial({name:'Embers / '+orig.name,
     uniforms:{uFlow:U(forge?.57:/Heated gas/.test(orig.name)?.344:/oak/.test(orig.name)?.685:.85),uTime:shared.uTime,uFlue:shared.uFlue,centre:U(c),extent:U(s),
-      uWidth:U(/oak/.test(orig.name)?1:forge?.46:.0),uBlue:U(/Heated gas/.test(orig.name)?.74:0.)},
+      uFender:U(grate==='fender'?1.:0.),uWidth:U(forge?.46:.0),uBlue:U(/Heated gas/.test(orig.name)?.74:0.)},
     side:T.FrontSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    vertexShader:vp,fragmentShader:fs});
+    vertexShader:vp,fragmentShader:wide?pileFS:fs});
   o.material=mat;o.visible=true;
   return ()=>{o.visible=prior;o.material=orig;if(forge){o.geometry.dispose();o.geometry=src}mat.dispose()};
 }
@@ -106,6 +159,12 @@ const dormant=new T.MeshBasicMaterial({visible:false});
 export function grate(g,look){
  if(g.kind!=='fire'&&g.kind!=='embers')return;
  const m=g.m; m.material=dormant;
+ if(g.extra==='reading'&&g.key==='hearth02'){
+    const site=stove(look.uniforms);
+    if(g.fuel?.length)site.seed(g.fuel,g.logs);
+    g.heat=site.heat;g.bed=1.;g.heat.value=g.bed;
+    return;
+ }
  const coals=m.geometry.boundingBox;
  const s=coals.getSize(new T.Vector3()),c=coals.getCenter(new T.Vector3());
  const ref=g.extra==='greathearth'||g.extra==='reading'||g.extra==='cottage';
@@ -115,8 +174,7 @@ export function grate(g,look){
  const f=new T.Mesh(new T.BoxGeometry(size.x,size.y,size.z),dormant);
  if(s.x>s.z)f.rotation.y=Math.PI*.5;
  f.position.copy(c);f.name='Burning embers / '+g.key;
- burning(f,look.uniforms,false);
- f.material.uniforms.uWidth.value=.999;
+ burning(f,look.uniforms,false,ref?'fender':'grate');
  f.material.uniforms.uFlow.value=ref?.284:.947;
  g.heat=f.material.uniforms.uFlow;
  g.bed=ref?.284:.947;

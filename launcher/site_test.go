@@ -92,6 +92,25 @@ func TestPortableFolder(t *testing.T) {
 	request(t, s, "GET", "/zones/C01.glb", "bytes=15-", 416)
 }
 
+func TestWebFilesIgnoreOtherBuildDates(t *testing.T) {
+	dir := newFolder(t)
+	s := startTestSite(t, dir)
+	for _, file := range []string{"index.html", "ui/album.html", "site.config.js", "game/Edition.js", "src/Campus.js", "vendor/module.mjs", "game/walls.wasm", "campus.json", "zones/C01.glb"} {
+		put(t, dir, file, "older build")
+		uri := "/" + file
+		if file == "index.html" {
+			uri = "/"
+		}
+		req := httptest.NewRequest("GET", "http://127.0.0.1:59749"+uri, nil)
+		req.Header.Set("If-Modified-Since", time.Now().Add(time.Hour).UTC().Format(http.TimeFormat))
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		if w.Code != http.StatusOK || w.Body.String() != "older build" || w.Header().Get("Cache-Control") != "no-store" {
+			t.Fatalf("stale application response for %s: %d %v", uri, w.Code, w.Header())
+		}
+	}
+}
+
 func TestReadOnlyBoundary(t *testing.T) {
 	dir := newFolder(t)
 	for _, p := range []string{"tools/internal.js", ".git/config", "game/.env.js", "launcher/open.js", "tests/case.js", "packs/core.zip", "game/dir/index.html", "game/secret.py", "game/.private/a.js", "serve.mjs", "package.json", "docs/help.js"} {

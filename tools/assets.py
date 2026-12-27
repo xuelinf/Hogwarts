@@ -84,14 +84,35 @@ def destination(base, name):
     return path
 
 
+def read_marker(base, name):
+    path = destination(base, name)
+    try:
+        record = json.loads(path.read_text(encoding='utf-8'))
+    except (FileNotFoundError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    return record if isinstance(record, dict) else {}
+
+
+def matches(record, expected):
+    # JSON numbers and booleans differ in the web client, even when 1 == True.
+    return record == expected and all(type(record[k]) is type(v) for k, v in expected.items())
+
+
 def marker(base, name, record):
+    # Derived metadata can be rebuilt after the payloads have been verified.
+    # Publish complete records only, including on the first installation.
+    if matches(read_marker(base, name), record):
+        return
     path = destination(base, name)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        require(json.loads(path.read_text(encoding='utf-8')) == record, 'Marker mismatch: ' + name)
-    else:
-        with path.open('x', encoding='utf-8') as out:
+    temp = path.with_name(path.name + '.' + os.urandom(6).hex() + '.tmp')
+    out = temp.open('x', encoding='utf-8')
+    try:
+        with out:
             json.dump(record, out, separators=(',', ':'))
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
 
 
 def install_pack(pack, source, dest):
@@ -129,7 +150,11 @@ def ready(lock):
 def process(lock, root, mode, source=None, gpu=False):
     base = (root / lock['id']).resolve()
     require(root.resolve() in base.parents, 'Release folder escaped assets directory')
-    selected = [p for p in lock['packs'] if gpu or not p['optional']]
+    optional = [p for p in lock['packs'] if p['optional']]
+    status = read_marker(base, 'ready.json') if mode == 'verify' else {}
+    # Validate every group the browser is told to use.
+    with_gpu = bool(optional) and (gpu or status.get('gpu') is True)
+    selected = [p for p in lock['packs'] if with_gpu or not p['optional']]
     total = sum(p['bytes'] for p in selected)
     print(f"{lock['id']}  {len(selected)} packs  {total / 1e6:.1f} MB download")
     if mode == 'list':
@@ -142,38 +167,34 @@ def process(lock, root, mode, source=None, gpu=False):
         print(f"  {key}  {len(p['files'])} files", flush=True)
         if mode == 'install':
             install_pack(p, source, base)
-            marker(base, 'packs/' + key + '.json', {'id': lock['id'], 'key': key})
         elif mode == 'verify':
-            if not destination(base, 'packs/' + key + '.json').is_file():
-                failures.append(key + ' marker missing')
+            name = 'packs/' + key + '.json'
+            if not matches(read_marker(base, name), {'id': lock['id'], 'key': key}):
+                failures.append(name + ' missing or inconsistent')
             for name, size, sha in p['files']:
                 if not valid(destination(base, name), size, sha):
                     failures.append(key + ' / ' + name)
         else:
             require(valid(source / p['archive'], p['bytes'], p['sha256']),
                     'Wrong file or checksum: ' + p['archive'])
+    gpu_marker = {'id': lock['id'], 'format': 'bc7'}
     if mode == 'install':
-        if gpu:
-            marker(base, 'gpu.json', {'id': lock['id'], 'format': 'bc7'})
-        status = ready(lock)
-        status['gpu'] = (base / 'gpu.json').is_file()
-        where = destination(base, 'ready.json')
-        if where.exists():
-            prior = json.loads(where.read_text(encoding='utf-8'))
-            require(all(prior.get(k) == v for k, v in ready(lock).items()), 'Release marker mismatch')
-            if prior != status:
-                temp = destination(base, 'ready-' + os.urandom(6).hex() + '.tmp')
-                with temp.open('x', encoding='utf-8') as output:
-                    json.dump(status, output, separators=(',', ':'))
-                temp.replace(where)
-        else:
-            marker(base, 'ready.json', status)
+        if optional and not gpu:
+            # Preserve an existing complete BC7 installation on a base-only
+            # retry. A leftover gpu.json by itself proves nothing.
+            with_gpu = all(valid(destination(base, name), size, sha)
+                           for p in optional for name, size, sha in p['files'])
+        for p in lock['packs']:
+            if with_gpu or not p['optional']:
+                key = p['key']
+                marker(base, 'packs/' + key + '.json', {'id': lock['id'], 'key': key})
+        if with_gpu:
+            marker(base, 'gpu.json', gpu_marker)
+        marker(base, 'ready.json', dict(ready(lock), gpu=with_gpu))
     elif mode == 'verify':
-        status = destination(base, 'ready.json')
-        record = json.loads(status.read_text()) if status.is_file() else {}
-        if any(record.get(k) != v for k, v in ready(lock).items()) or (gpu and not record.get('gpu')):
+        if not matches(status, dict(ready(lock), gpu=with_gpu)):
             failures.append('ready.json')
-        if gpu and not destination(base, 'gpu.json').is_file():
+        if with_gpu and not matches(read_marker(base, 'gpu.json'), gpu_marker):
             failures.append('gpu.json')
         require(not failures, f"{len(failures)} missing or changed files\n" + '\n'.join(failures[:12]))
     print(f"Verified {len(selected)} packs. " + (str(base) if mode != 'check' else 'Archives OK'))

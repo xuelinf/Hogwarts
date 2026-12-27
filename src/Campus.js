@@ -8,7 +8,8 @@ import { MeshoptDecoder } from '../vendor/meshoptimizer/meshopt_decoder.mjs';
 
 import {bindModifiers} from './Modifiers.js';
 
-import {assetRoot as localRoot} from '../game/Resources.js';
+import {motionTrack} from '../game/Motion.js';
+import {assetRoot as localRoot,streaming} from '../game/Resources.js';
 
 async function resource(url, type = 'json') {
   const r = await fetch(url);
@@ -59,13 +60,19 @@ class Maps {
     }
     if (!held.has(entry)) { held.add(entry); entry.references++; }
     return entry.promise.then(t => {
-      const sampler = t.isCompressedTexture?t.clone():new THREE.Texture(t.image);
+      // A streamed ImageBitmap can have been promoted to BC7 in-place.
+      // copy() onto its real storage class so GLTFLoader's UV transforms
+      // and clones retain the compressed mip chain, even in a second zone.
+      const sampler = t.isCompressedTexture?new THREE.CompressedTexture().copy(t):new THREE.Texture(t.image);
       sampler.flipY = false;
       sampler.needsUpdate = true;
       return sampler;
     });
   }
   reuse(t) {
+    // A zone can finish parsing after the map was promoted by another zone.
+    // Reattach that wrapper before interning any of its sampler variants.
+    this.tiers?.refresh(t);
     const image = t.image;
     if (!image || !t.isTexture) return t;
     const key = [t.colorSpace,t.flipY,t.wrapS,t.wrapT,t.magFilter,t.minFilter,t.channel,t.anisotropy,
@@ -79,6 +86,9 @@ class Maps {
     return t;
   }
   async read(url) {
+    return this.tiers?this.tiers.read(url):this.full(url);
+  }
+  async full(url) {
     if(this.fast){
        try{
           const native=await this.fast(url);
@@ -178,6 +188,10 @@ export class Campus extends THREE.EventDispatcher {
     return this.files.get(name);
   }
   async floats(file) {
+    if(streaming){
+      try{const a=await motionTrack(this,file);if(a)return a}
+      catch(e){console.warn('Using original motion track',file,e)}
+    }
     return new Float32Array(await resource(this.url(file), 'arrayBuffer'));
   }
   get(uid) { return this.nodes.get(uid); }
@@ -194,7 +208,7 @@ export class Campus extends THREE.EventDispatcher {
     this.pending.set(id,p);
     return p;
   }
-  async _read(meta) {
+  async _read(meta,previous=null) {
     const held = new Set(), manager = new THREE.LoadingManager();
     const failures = [];
     manager.addHandler(/\.(?:png|jpe?g|webp)(?:\?.*)?$/i, {
@@ -203,7 +217,13 @@ export class Campus extends THREE.EventDispatcher {
     let gltf;
     try {
       const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-      gltf = await loader.loadAsync(this.url(meta.file));
+      const uri=this.url(meta.file);
+      if(meta.shell&&meta.file.endsWith('.bin')){
+        const response=await fetch(uri);
+        if(!response.ok)throw Error(meta.id+' · HTTP '+response.status);
+        const raw=await new Response(response.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+        gltf=await loader.parseAsync(raw,new URL('./',uri).href);
+      }else gltf = await loader.loadAsync(uri);
       if (this.closed) throw new Error('Campus closed during load');
       if (failures.length || held.size !== meta.textures.length) throw new Error(meta.id + ' missing texture ' + failures.join(' '));
       const wind=[];
@@ -220,7 +240,7 @@ export class Campus extends THREE.EventDispatcher {
         const def = defs[gltf.parser.json.scenes[0].nodes[j]];
         Object.assign(node.userData,def.extras);
         ids.push(node.userData.uid);
-        if (!node.userData.uid || this.nodes.has(node.userData.uid)) throw new Error('Invalid node id in ' + meta.id);
+        if (!node.userData.uid || (this.nodes.has(node.userData.uid) && !previous?.ids.includes(node.userData.uid))) throw new Error('Invalid node id in ' + meta.id);
         node.traverse(o => {
           if (!o.isMesh) return;
           if (o.isInstancedMesh && o.geometry.attributes._flex) {
@@ -257,16 +277,27 @@ export class Campus extends THREE.EventDispatcher {
       segment.modifiers=await bindModifiers(this,segment);
       if(this.closed) throw new Error('Campus closed during load');
       this._pose(segment);
-      this.zones.set(meta.id, segment);
-      group.children.forEach((node,index) => this.nodes.set(ids[index],node));
-      this.root.add(group);
-      this.dispatchEvent({type:'load',zone:segment});
+      if(!previous)this.commitZone(segment);
       return segment;
     } catch (e) {
-      if (this.zones.has(meta.id)) this.unload(meta.id);
+      if (!previous&&this.zones.has(meta.id)) this.unload(meta.id);
       else { if (gltf) disposeMeshes(gltf.scene); this.maps.release(held); }
       throw e;
     }
+  }
+  commitZone(segment) {
+    const {id,group,ids}=segment;
+    this.zones.set(id, segment);
+    group.children.forEach((node,index) => this.nodes.set(ids[index],node));
+    this.root.add(group);
+    this.dispatchEvent({type:'load',zone:segment});
+  }
+  discardZone(segment) {
+    if(!segment)return;
+    segment.mixer?.stopAllAction();
+    if(this.options.incremental&&!this.closed)this.reclaim.push(releaseList(segment.group));
+    else disposeMeshes(segment.group);
+    this.maps.release(segment.held);
   }
   async load(ids, onProgress) {
     const parts = [...new Set(typeof ids==='string'?[ids]:ids)];

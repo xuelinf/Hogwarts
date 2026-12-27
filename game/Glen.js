@@ -57,11 +57,16 @@ vec3 inAir(vec3 rgb0,vec3 p,float bank,float rag){
   fog*=mix(1.032,.792,deep)*(1.-.078*smoothstep(202.,681.,height));
   float extinction=1.-exp(-min(12.,depth));
   float lightFog=1.-exp(-pow(d*.00263,1.45));
-  return mix(rgb0,mix(vec3(.113,.128,.166),fog,uOpenAir),mix(lightFog,extinction,uOpenAir));
+  // An observer inside a chapel still sees the outdoor column of air
+  // through the doorway. Do not let the room haze erase an entire mountain.
+  float clearAir=max(uOpenAir,max(smoothstep(25.,82.,p.z),smoothstep(88.,192.,d)));
+  return mix(rgb0,mix(vec3(.113,.128,.166),fog,clearAir),mix(lightFog,extinction,clearAir));
 }
 vec3 aerial(vec3 c,vec3 p){return inAir(c,p,.51,.476);}
 `;
 const topography=`
+uniform highp sampler2DArray uTracery;
+uniform float uSpecimen;
 uniform sampler2D uGrain;
 centroid varying vec4 vGround,vRock;
 centroid varying vec3 vFold;
@@ -150,6 +155,33 @@ vec3 uplands(vec3 c,vec3 p,vec3 normalW){
   plate*=.923+.284*clamp(1.-thrust.g,.12,.76)-.281*vFold.z*humid;
   float shelfStone=clamp(.46+.21*cliffs+.16*ridge-.18*melt,.0,1.);
   highland=mix(highland,plate*(.71+.49*shelfStone)+.079*highland,relevant*(.89-.38*frost));
+  // Three independent metric projections of the wet heath. Warp their
+  // origins across a geological fold; never stretch the UV by camera depth.
+  vec2 spur=vec2(dot(q,vec2(.917,.398)),dot(q,vec2(-.398,.917)));
+  vec2 shelfPlane=vec2(spur.x+.658*p.y,spur.y-.242*p.y);
+  vec2 veinPlane=vec2(q.x-.493*p.y,q.y+.671*p.y);
+  vec2 tiltPlane=vec2(vein.x-.116*p.y,vein.y+.721*p.y);
+  vec2 crestFlow=1.76*(shelf.rg-.5)+.723*(ripple.br-.5)+.26*(strat.rb-.5);
+  vec3 quartz=texture(uTracery,vec3(shelfPlane/146.35+crestFlow*.072,49.),-.21).rgb;
+  vec3 gorse=texture(uTracery,vec3(veinPlane/62.23-crestFlow.yx*.14+.39,49.),-.24).rgb;
+  vec3 broken=texture(uTracery,vec3(tiltPlane/233.67+.248*broad.rg,49.),-.14).rgb;
+  vec3 furrow=mix(gorse,quartz,smoothstep(.293,.562,.64*shelf.r+.36*ripple.g));
+  furrow=mix(furrow,broken,.169+.531*smoothstep(.373,.647,.57*mottle.g+.43*ripple.r));
+  vec3 variation=furrow/vec3(.3545,.2947,.2247);
+  float brackish=clamp(dot(variation,vec3(.32,.51,.17)),.48,2.14);
+  float growth=smoothstep(.455,.751,.61*strat.g+.39*fault.r)-.5;
+  float seam=smoothstep(.374,.556,.35*furrow.b+.34*furrow.g+.31*furrow.r);
+  vec3 mottling=mix(vec3(brackish),variation,.471);
+  float shadowed=clamp(.51+.613*growth+.246*(strat.g-.553)+.16*(mottle.x-.538),.133,.916);
+  float porphyry=smoothstep(.412,.716,.493*furrow.b+.268*quartz.b+.239*broken.b+.237*mineral);
+  vec3 colour=highland*clamp((mottling-.995)*1.937+1.,vec3(.242),vec3(2.606));
+  colour*=mix(vec3(.757,.735,.676),vec3(1.11,1.024,.87),growth+.5);
+  colour+=vec3(.038,.035,.032)*seam*(.592+.78*sunset)*(.446+.64*shadowed);
+  colour+=vec3(.024,.021,.017)*porphyry*(.452+.591*melt);
+  float grit=clamp(.41*strat.r+.41*fault.r+.18*thrust.y,.0,1.);
+  colour*=mix(vec3(.521,.622,.654),vec3(1.246,1.187,1.099),smoothstep(.254,.631,grit));
+  colour=mix(colour,colour*vec3(1.281,1.123,1.064),up*grass);
+  highland=mix(highland,colour,clamp(.891*relevant*(1.-frost*.767),0.,1.)*uSpecimen);
   // Damp, broken rocky strand gives the open water an actual point of contact.
   float shore=1.-smoothstep(.267,7.632,p.y+1.82*paint);
   highland*=mix(vec3(1.),vec3(.58,.647,.768),shore);

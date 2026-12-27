@@ -242,9 +242,18 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if asset, ok := s.assets[name]; ok && fi.Size() != asset.record.Size {
-		http.Error(w, "资源已变化，请重启并校验资源包", http.StatusServiceUnavailable)
-		return
+	modified := fi.ModTime()
+	if asset, ok := s.assets[name]; ok {
+		if fi.Size() != asset.record.Size {
+			http.Error(w, "资源已变化，请重启并校验资源包", http.StatusServiceUnavailable)
+			return
+		}
+	} else {
+		// A second unpacked build can reuse the origin with older file dates.
+		// Omit date validators on all unversioned files, including a portable
+		// folder's campus.json. Mounted payloads retain their cache validators.
+		modified = time.Time{}
+		w.Header().Set("Cache-Control", "no-store")
 	}
-	http.ServeContent(w, r, name, fi.ModTime(), f)
+	http.ServeContent(w, r, name, modified, f)
 }

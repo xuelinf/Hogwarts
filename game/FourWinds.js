@@ -44,17 +44,32 @@ void main(){
     float fresnel=.022+.956*pow(1.-costheta,4.8);
     vec3 q=refract(v,n,1./1.333);
     vec2 bed=local-.319*q.xz/min(-.3,q.y);
-    vec2 plane=(floor(bed/.36)+.5)*.36;
-    vec2 t=abs(plane-bed)/.36;
-    float grouted=1.-smoothstep(.458,.497,max(t.x,t.y));
+    // The basin is a dodecagon. Work from its nearest side, not the radius
+    // of a circle through its corners. The lower step is a sixteen-sided drum.
+    vec2 xy=abs(local);
+    vec2 f=vec2(max(xy.x,xy.y),min(xy.x,xy.y));
+    float face=max(dot(f,vec2(.965925826,.258819045)),.70710678*(f.x+f.y));
+    float post=max(f.x,max(dot(f,vec2(.92387953,.38268343)),.70710678*(f.x+f.y)));
+    float margin=min(2.010-face,post-.609);
+    float haze=smoothstep(-.051,.302,margin);
+    // Refracted grout bands are partly silted up on the bed. Erosion stays
+    // fixed in physical space as the viewer walks around the bowl.
+    vec2 silt=texture2D(wetGrain,bed*1.233).rg;
+    vec2 gauge=bed+.011*(silt-.5);
+    vec2 plane=(floor(gauge/.36)+.5)*.36;
+    vec2 t=abs(plane-gauge)/.36;
+    float softened=dot(silt,vec2(.46,.54));
+    float split=1.-smoothstep(.461,.501,max(t.x,t.y)+.031*(silt.r-.5));
+    float grouted=mix(.82,split,smoothstep(.346,.624,softened));
     float age=vein(bed,.262)+.163*vein(bed,1.69);
-    float ring=length(local);
-    float haze=smoothstep(.504,.891,ring)*(1.-smoothstep(1.78,2.186,ring));
     float ray=pow(clamp(dot(r,normalize(vec3(-.444,.181,-.878))),0.,1.),107.);
     float stain=.69+.44*smoothstep(.32,.68,vein(plane,.911));
     float water=.13+.87*haze;
     vec3 stone=vec3(.046,.044,.032)*(.414+1.73*age)*(.55+.45*grouted)*stain;
-    vec3 lake=stone*vec3(.617,.828,.864)+vec3(.001,.007,.009);
+    float bank=1.-smoothstep(-.03,.374,margin+.138*(silt.r-.5));
+    vec3 lake=stone*mix(vec3(.61,.773,.783),vec3(.85,.817,.555),bank)+vec3(.001,.007,.009);
+    lake*=.677+.54*softened;
+    lake*=mix(vec3(1.),vec3(.539,.746,.594),bank);
     vec3 lit=min(vec3(.924,.833,.813),daylight(vec3(r.x,max(.03,r.y),r.z)));
     // Bank occlusion suppresses the sky where a real cut stone blocks it.
     float head=clamp(r.y*1.67+.19,0.,1.);
@@ -62,6 +77,8 @@ void main(){
     vec3 net=mix(lake,lit,.043+.523*fresnel)*(.19+.81*water);
     float fleck=smoothstep(.523,.784,vein(local*.612+a.xy*.011+vec2(.0,poolTime*.034),2.91));
     net+=vec3(.477,.412,.327)*a.z*(.029+fleck*.483)+vec3(.67,.297,.068)*ray;
+    float contact=1.-smoothstep(-.003,.064,margin+.022*(silt.g-.5));
+    net*=1.-.392*contact;
     gl_FragColor=vec4(net,.051);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

@@ -49,6 +49,17 @@ export class Reach{
  constructor(world,audio,atlas){
    this.w=world;this.audio=audio;this.atlas=atlas;
    this.hands=world.rooms.devices;
+   if(world.crossings)world.crossings.onSignal=(station,settled,i)=>{
+      if(!audio?.active||audio.ctx?.state!=='running'||world.room!=='grand')return;
+      const [X,Z,Y]=station,t=world.walker,p=t.p;
+      const dx=X-p.x,dz=Z-p.z;
+      const range=Math.hypot(dx,dz,Y+2.1-p.y);
+      if(range>21)return;
+      const pan=clamp((dx*Math.cos(t.heading)+dz*Math.sin(t.heading))/Math.max(2,Math.hypot(dx,dz)),-.88,.88);
+      const volume=.13/(1+range*range*.018);
+      if(!settled)audio.play(audio.samples.get('timber'),volume,pan,.67+i*.023);
+      audio.play(audio.stepset[settled?0:1],volume*(settled?1.05:.66),pan,settled?.56:.71);
+   };
    this.visits=recall();
    this.visits.floors??={};this.visits.works??={};
    this.pick=null;this.probeAt=-1;this.probe=0;this.visible=[];this.mode='walk';
@@ -97,6 +108,15 @@ export class Reach{
     });
     this.triangle=new T.Mesh(w.film.quad.geometry,this.material);this.triangle.frustumCulled=false;
  }
+ // Prepare the depth probe against a resolved frame. Otherwise opening
+ // the first usable object can trigger a synchronous program link.
+ drawProbe(){
+    const {renderer:r,cam,film}=this.w,prev=r.getRenderTarget();
+    this.material.uniforms.mapZ.value=film.main.depthTexture;
+    this.material.uniforms.clip.value.set(cam.near,cam.far);
+    try{r.setRenderTarget(this.target);r.render(this.triangle,film.cam)}
+    finally{r.setRenderTarget(prev)}
+ }
  offers(pointer=false){
     const w=this.w,cam=w.cam,p=cam.position,aspect=Math.min(1.731,cam.aspect);
     const list=[];
@@ -125,7 +145,7 @@ export class Reach{
  }
  scan(list,done,immediate=false){
     if(!list.length){done([]);return}
-    const {renderer:r,cam,film}=this.w;
+    const {renderer:r,cam}=this.w;
     const bytes=new Uint8Array(4*N),n=list.length*5;
     let i=0;
     for(const it of list){
@@ -134,10 +154,7 @@ export class Reach{
        for(const [dx,dy]of [[0,0],[-rx,0],[rx,0],[0,-ry],[0,ry]])this.points[i++].set(u+dx,v+dy,depth,Math.min(.253,radius));
        if(!it.twin)skin(this.points,i-4,it,cam);
     }
-    const prev=r.getRenderTarget();
-    this.material.uniforms.mapZ.value=film.main.depthTexture;
-    this.material.uniforms.clip.value.set(cam.near,cam.far);
-    r.setRenderTarget(this.target);r.render(this.triangle,film.cam);r.setRenderTarget(prev);
+    this.drawProbe();
     const finish=()=>{
       done(list.filter((it,k)=>{
          const j=20*k;let seen=0,hit=0;
@@ -176,6 +193,13 @@ export class Reach{
        valid=p.distanceToSquared(cam.position)<15.13&&Math.abs(projected.x)<.968&&Math.abs(projected.y)<.94&&projected.z<1.;
     }
     const button=this.button;
+    this.call=valid?null:this.w.crossings?.offer(this.w.walker);
+    if(this.call){
+       this.aim.hidden=true;
+       if(this.copy.textContent!==this.call.label)this.copy.textContent=this.call.label;
+       button.hidden=false;
+       return;
+    }
     if(!valid){
        if(!button.hidden){button.hidden=true;this.aim.hidden=true}
        return;
@@ -188,6 +212,14 @@ export class Reach{
     button.hidden=false;
  }
  activate(x,y){
+   if(this.call&&x==null){
+      const d=this.w.crossings,now=d.offer(this.w.walker);
+      if(now&&now.i===this.call.i&&now.alt===this.call.alt){
+         d.setRequest(now.i,now.alt);
+         this.flash(null,now.here?'可以通行，楼梯会稍作停留':'已召唤楼梯，请在平台上等候');
+         return true;
+      }
+   }
    let list=this.offers(x!=null);
    if(x!=null){
      const u=2*x/innerWidth-1,v=1-2*y/innerHeight;

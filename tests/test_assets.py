@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +64,49 @@ class ArchiveTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.task('install')
         self.assertEqual(file.read_bytes(), b'local')
+
+    def test_rebuilds_incomplete_or_stale_markers(self):
+        self.task('install', True)
+        base = self.dest / 'demo'
+        for name, bad in [('packs/base.json', '{"id":"previous","key":"base"}'),
+                          ('packs/bc7.json', '{"id":"demo","key":"other"}'),
+                          ('gpu.json', '{"id":"demo","format":"other"}'),
+                          ('ready.json', json.dumps(dict(assets.ready(self.lock), gpu=1))),
+                          ('ready.json', '{"id":')]:
+            with self.subTest(name=name):
+                (base / name).write_text(bad, encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, name):
+                    self.task('verify')
+                self.task('install')
+                self.task('verify', True)
+
+    def test_stale_gpu_marker_cannot_enable_missing_data(self):
+        self.task('install')
+        base = self.dest / 'demo'
+        (base / 'gpu.json').write_text('{"id":"demo","format":"bc7"}')
+        self.task('install')
+        self.assertIs(json.loads((base / 'ready.json').read_text())['gpu'], False)
+        self.task('verify')
+        with self.assertRaises(ValueError):
+            self.task('verify', True)
+        self.task('install', True)
+        (base / 'craft/bptc/table.json').write_bytes(b'local changes')
+        with self.assertRaisesRegex(ValueError, 'table.json'):
+            self.task('verify')
+        self.task('install')
+        self.assertIs(json.loads((base / 'ready.json').read_text())['gpu'], False)
+        self.assertEqual((base / 'craft/bptc/table.json').read_bytes(), b'local changes')
+
+    def test_interrupted_publication_preserves_previous_marker(self):
+        self.task('install')
+        base = self.dest / 'demo'
+        prior = (base / 'ready.json').read_bytes()
+        with patch.object(assets.json, 'dump', side_effect=OSError('write interrupted')):
+            with self.assertRaises(OSError):
+                assets.marker(base.resolve(), 'ready.json', dict(assets.ready(self.lock), gpu=True))
+        self.assertEqual((base / 'ready.json').read_bytes(), prior)
+        self.assertEqual(list(base.glob('ready.json.*.tmp')), [])
+        self.task('verify')
 
     def test_manifest(self):
         record = assets.read_lock(ROOT / 'assets.lock.json')

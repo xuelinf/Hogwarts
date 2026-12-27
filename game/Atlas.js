@@ -1,4 +1,5 @@
 import {Directory} from './Directory.js';
+import {restoreSurvey} from './WalkSheet.js';
 import {unpack} from './Ground.js';
 import {Floor,confined} from './Floor.js';
 import {metres,angle} from './Traveler.js';
@@ -30,7 +31,7 @@ export class Atlas {
     this.rebuild();this.listen();
   }
   async engrave(){
-    const data=new Uint8Array(await unpack('survey'));
+    const data=new Uint8Array(restoreSurvey(this.g,await unpack('survey')));
     const w=this.survey.width=this.g.width/2,h=this.survey.height=this.g.height/2;
     const ctx=this.survey.getContext('2d'),tex=ctx.createImageData(w,h),dst=tex.data;
     if(data.length!==w*h*2)throw Error('地图尺寸不符');
@@ -95,7 +96,7 @@ export class Atlas {
     let x=Infinity,z=Infinity,X=-Infinity,Z=-Infinity;
     for(const p of points){x=Math.min(x,p.x);z=Math.min(z,p.z);X=Math.max(X,p.x);Z=Math.max(Z,p.z)}
     const top=this.registry?.selectedFloor?112:88,bottom=this.h>581?198:151;
-    this.zoom=clamp(Math.min((this.w-122)/Math.max(24,X-x),Math.max(94,this.h-top-bottom)/Math.max(24,Z-z)),.37,15);
+    this.zoom=clamp(Math.min((this.w-122)/Math.max(24,X-x),Math.max(80,this.h-top-bottom)/Math.max(24,Z-z)),.095,15);
     this.center={x:(x+X)/2,z:(z+Z)/2+(bottom-top)*.5/this.zoom};
   }
   show(tab){
@@ -120,7 +121,15 @@ export class Atlas {
   resize(){
     if(!this.visible)return;
     const r=this.paper.getBoundingClientRect();this.w=r.width;this.h=r.height;this.ratio=Math.min(2,devicePixelRatio||1);
-    this.paper.width=Math.round(this.w*this.ratio);this.paper.height=Math.round(this.h*this.ratio);this.render();
+    const width=Math.round(this.w*this.ratio),height=Math.round(this.h*this.ratio);
+    const changed=this.paper.width!==width||this.paper.height!==height;
+    this.paper.width=width;this.paper.height=height;
+    if(changed){
+       if(this.registry?.modeMap==='floor'&&this.registry.selectedFloor)this.registry.focus(false);
+       else if(this.points?.length)this.fit(this.points);
+       else if(this.t.route)this.fit([this.t.p,...this.t.route.points.slice(this.t.route.at)]);
+    }
+    this.render();
   }
   display(c,x,z,w,h,zoom){
     c.fillStyle='#1a3038';c.fillRect(0,0,w,h);
@@ -161,6 +170,7 @@ export class Atlas {
     const label=document.querySelector('.cartography');
     label.textContent=close?'脚下楼层　·　暖色上行　·　青色下行　·　点地面选目的地':'拖动地图　·　滚轮缩放　·　点地面选目的地';
     const map=u=>[(u.x-x)*s+w*.5,(u.z-z)*s+h*.5];
+    if(close)this.t.crossings?.chart(c,p,map,s);
     const fog=c.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)*.53);
     fog.addColorStop(0,'rgba(10,18,20,.04)');fog.addColorStop(1,'rgba(10,18,22,.43)');c.fillStyle=fog;c.fillRect(0,0,w,h);
     const band=[.5,1,2,5,10,20,50,100,200].find(v=>v*s>=55)||200;
@@ -209,6 +219,7 @@ export class Atlas {
     v.addColorStop(0,'#07101328');v.addColorStop(.8,'#08101377');v.addColorStop(1,'#091417f2');
     c.fillStyle=v;c.fillRect(0,0,w,w);
     const map=q=>[(q.x-p.x)*s+r,(q.z-p.z)*s+r];
+    if(inside)t.crossings?.chart(c,p,map,s);
     if(t.route){
       const {points,at}=t.route;
       if(!inside)this.trail(c,points,at,map,2.2);

@@ -1,3 +1,9 @@
+import {Approach,required} from './Approach.js';
+import {streaming} from './Resources.js';
+import {growLimbs} from './Lobes.js';
+import {sward,bindSward} from './Sward.js';
+import {unfold,nursery} from './Nursery.js';
+import {soak} from './Citrus.js';
 import * as T from 'three';
 import {spaceAt} from '../src/Views.js';
 const exterior='C02 C11 C14 L01 L03 L08 L09 L10 L11 L15 L17 W01 W03 W05'.split(' ');
@@ -30,17 +36,121 @@ export class Stream{
     for(const m of a){
       this.campus.meta.set(m.id,m);this.far.push(m.id);
     }
+    if(streaming){
+      const response=await fetch(this.campus.url('stream/zones/index.json'));
+      if(!response.ok)throw Error('Missing campus previews');
+      this.previews=await response.json();
+      this.previews.L01={file:'stream/land/L01.glb',bytes:3799128};
+      this.approach=new Approach(this);
+      // Order an intact tree once. Promoting stems while walking would
+      // rebuild the wind arrays and replace every active instance at once.
+      // On metered devices keep all the original branches and wind anchors,
+      // but retain the quantised positions and do not redownload the zone.
+      if(!this.approach.saver&&!this.approach.light){
+        delete this.previews.L08;delete this.previews.L09;
+      }
+      this.essentials=[...this.far,...exterior,'H05','C03','C06'];
+    }
     this.farKeys=new Set(a.map(m=>m.id.slice(1)));
     this.bounds=new Map(Array.from(this.campus.meta,([k,m])=>[k,new T.Box3(new T.Vector3(...m.bounds[0]),new T.Vector3(...m.bounds[1]))]));
   }
-  async fetch(id){
+  async fetch(id,preview=false){
     if(this.pending.has(id))return this.pending.get(id);
-    if(this.detail.sections.has(id))return;
-    const job=Promise.all([this.campus.loadZone(id),this.detail.read(id)]).then(([z,d])=>{
-      this.detail.bind(z,d);this.revision++;return z;
-    }).finally(()=>this.pending.delete(id));
+    const c=this.campus,prior=c.zones.get(id),compact=preview&&this.previews?.[id];
+    if(this.detail.sections.has(id)&&(compact||!prior?.meta.shell||id.startsWith('d')))return prior;
+    const meta=compact?{...c.meta.get(id),...compact,shell:true}:c.meta.get(id);
+    const job=this.install(meta,prior).finally(()=>this.pending.delete(id));
     this.pending.set(id,job);
     return job;
+  }
+  async install(meta,prior){
+    const {campus:c,detail}=this,{id}=meta;
+    const reading=meta.shell||prior?c._read(meta,prior):c.loadZone(id);
+    const orchard=id==='L12'&&!meta.shell?(this.garden??=soak(this.rehearsal,this.look.uniforms.uCitrus).catch(error=>{this.garden=null;throw error})):null;
+    const turf=id==='L17'&&!meta.shell?(this.grass??=sward(this.rehearsal).catch(error=>{this.grass=null;throw error})):null;
+    // Canopy previews are quantised, but have exact topology and share the
+    // full-detail wind rig, material bindings and distance-dependent indices.
+    const [model,deck,bed]=await Promise.allSettled([reading,detail.read(id,!!meta.shell&&!meta.canopy),turf||orchard]);
+    if(model.status==='rejected'||deck.status==='rejected'||bed.status==='rejected'){
+      if(model.status==='fulfilled'){
+        if(prior)c.discardZone(model.value);
+        else c.unload(id);
+      }
+      detail.decks.delete(id);
+      throw model.reason||deck.reason||bed.reason;
+    }
+    const z=model.value;
+    let ready=false;
+    if(id==='L08')await growLimbs(z,deck.value,this.opened);
+    if(this.opened&&id==='L12'&&!meta.shell){
+       try{
+         await unfold(z,deck.value);
+         // L12 is decoded directly. Its meshes stay hidden until the
+         // detail table is installed. Prepare the leaf and pot materials
+         // before that first visible frame, with the dressed plant shaders.
+         if(!prior&&this.primer){
+           nursery(z,deck.value);
+           this.rehearsal?.protect(z);
+           await this.primer(z.group);
+           ready=true;
+         }
+       }
+       catch(error){
+         detail.decks.delete(id);
+         if(prior)c.discardZone(z);else c.unload(id);
+         throw error;
+       }
+    }
+    // Upload the large keep and pitch-side buffers over several frames
+    // while the observer still sees the preview or distant geometry.
+    if((id==='C01'||id==='L18')&&!meta.shell&&this.opened&&this.rehearsal){
+       try{await this.rehearsal.resident(z)}
+       catch(error){
+          detail.decks.delete(id);
+          if(prior)c.discardZone(z);else c.unload(id);
+          throw error;
+       }
+    }
+    let fitted;
+    if(turf&&prior&&this.opened&&this.primer){
+      const pending=new T.Group();
+      try{
+        this.look.dress(z);
+        fitted=bindSward(z,bed.value,this.look.uniforms);
+        pending.add(z.group,fitted.mesh);
+        await this.primer(pending);
+        ready=true;
+      }catch(error){
+        this.look.forget(z);
+        fitted?.release();
+        c.discardZone(z);
+        throw error;
+      }finally{pending.clear()}
+    }
+    if(prior){
+      if(c.zones.get(id)!==prior||c.closed){
+        if(fitted){this.look.forget(z);fitted.release()}
+        c.discardZone(z);return;
+      }
+      detail.unbind(id);c.unload(id);
+      c._pose(z);c.commitZone(z);
+    }
+    detail.bind(z,deck.value);
+    if(turf){
+       this.bent=fitted||bindSward(z,bed.value,this.look.uniforms);
+       z.group.add(this.bent.mesh);
+    }
+    this.revision++;
+    if(!ready&&this.opened&&this.primer){
+      this.rehearsal.protect(z);
+      await this.primer(z.group);
+      if(!meta.shell&&this.trials?.has(id))ready=true;
+    }
+    if(ready&&this.trials?.has(id)){
+      for(const m of this.trials.get(id))m.dispose();
+      this.trials.delete(id);
+    }
+    return z;
   }
   weights(p){
     const entries=[];
@@ -65,6 +175,32 @@ export class Stream{
     entries.sort((a,b)=>a[1]-b[1]);return entries;
   }
   async start(p,progress){
+    if(streaming){
+      const all=[...this.essentials];
+      if(this.bounds.get('L17').distanceToPoint(p)<35)delete this.previews.L17;
+      // A save inside the ring otherwise opens with only the far silhouette.
+      if(!this.approach.saver&&this.bounds.get('L15').distanceToPoint(p)<13)
+        delete this.previews.L15;
+      // A saved interior is fully present on return. Never send a player to
+      // a first frame behind the shell without their room and stair surface.
+      all.push(...required(p));
+      if(dist(p,-57,20)<29)all.push('H01','H02','H04');
+      if(this.bounds.get('C01').distanceToPoint(p)<33)all.push('C01');
+      if(dist(p,-57,20)<11)all.push(...required({x:-57,y:55,z:19}));
+      if(dist(p,-27,5)<18)all.push(...required({x:-27,y:55,z:6}));
+      const list=[...new Set(all)];
+      this.startArea=new Set(list);
+      const bytes=k=>this.previews[k]?.bytes??this.campus.meta.get(k).bytes;
+      const total=list.reduce((s,k)=>s+bytes(k),0);
+      let applied=0;
+      const load=async()=>{
+        while(list.length){
+          const id=list.shift();await this.fetch(id,true);
+          applied+=bytes(id);progress?.(applied/total);
+        }
+      };
+      await Promise.all(Array.from({length:6},load));return;
+    }
     const all=[...this.far,...exterior];
     const nearby=this.weights(p);
     for(const [id,q] of nearby)all.push(id);
@@ -85,11 +221,16 @@ export class Stream{
     };
     await Promise.all(Array.from({length:5},next));
   }
-  prepare(p,now){
-    const jobs=this.weights(p);this.interest=new Set(jobs.map(r=>r[0]));
-    this.queue=jobs.filter(([id])=>!this.pending.has(id)&&!this.campus.zones.has(id)&&!this.errors.includes(id)).map(r=>r[0]);
+  prepare(p,now,cam,quality=1){
+    this.lastTime=now;
+    const jobs=this.weights(p);
+    if(this.approach)this.approach.cover(p,cam,jobs,now,quality);
+    else{
+      this.interest=new Set(jobs.map(r=>r[0]));
+      this.queue=jobs.filter(([id])=>!this.pending.has(id)&&!this.campus.zones.has(id)&&!this.errors.includes(id)).map(r=>r[0]);
+    }
     for(const id of this.detail.sections.keys()){
-      if(id.startsWith('d')||exterior.includes(id))continue;
+      if(id.startsWith('d')||exterior.includes(id)||this.pending.has(id)||this.essentials?.includes(id))continue;
       if(this.interest.has(id)){this.retire.delete(id);continue}
       const last=this.retire.get(id);
       if(!last)this.retire.set(id,now);
@@ -99,6 +240,7 @@ export class Stream{
     }
   }
   pump(){
+    if(this.approach)return this.approach.pump();
     if(this.pending.size||!this.queue.length)return;
     const id=this.queue.shift();
     this.fetch(id).catch(e=>{this.errors.push(id);console.error('Stream '+id,e)});
@@ -111,6 +253,7 @@ export class Stream{
     const gallery=grand&&!passage;
     const door=dist(p,-57,20.2);
     this.clip.setFromProjectionMatrix(this.view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    this.bent?.update(p,this.clip);
     const ready=(this.campus.pinnedFrames.get('H05')??1015)>1018;
     const throughGate=ready&&this.clip.intersectsBox(this.entry);
     const facingSouth=cam.matrixWorld.elements[10]<.748;
@@ -121,6 +264,9 @@ export class Stream{
     const south=grand&&p.y<64&&this.clip.intersectsBox(this.south);
     const north=grand&&p.y<64&&this.clip.intersectsBox(this.north);
     const insideOnly=indoors&&!showCourt&&!south&&!north;
+    // These enclosed draw lists contain no landscape or courtyard mesh.
+    // Their visibility is already decided by the room and its portals.
+    this.detail.enclosed=insideOnly&&(hall||library);
     const beyond=(id)=>south&&['C01','C02','C03','C11','C14','I01','I02','L01','L08','L09','W01','W02','W05','H01','H02','H04','H05'].includes(id)||
       north&&['C01','C02','C04','C05','C06','C10','C14','I01','I02','I03','I04','I11','L01','L08','L09','L10','L11','W05'].includes(id);
     const lk=box(p,-43,-30,-47,-8),pk=box(p,-24,-10,-34,-8),tr=box(p,-24,-10,-48,-34);
@@ -156,7 +302,7 @@ export class Stream{
     for(const key of this.far){
       const s=sections.get(key);if(!s)continue;
       const base=key.slice(1);
-      s.group.visible=!prefer.has(base)&&(!indoors||!!beyond(base)||showCourt&&['C03','C01'].includes(base));
+      s.group.visible=!prefer.has(base)&&(!indoors||!!beyond(base)||showCourt&&['C03','C01'].includes(base)||streaming&&(hall?shell.has(base):base.startsWith('I')));
     }
     // A zone can be decoded before the async index deck has finished.
     for(const [k,s] of this.campus.zones)if(!sections.has(k))s.group.visible=false;

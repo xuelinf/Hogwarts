@@ -78,7 +78,9 @@ export class Screen{
     loop:for(let j=0;j<this.layers.length;j++){
       const {key,planes}=this.layers[j];
       if(id.startsWith(key)||id.startsWith('d'+key))continue;
-      if(this.entrance&&key==='H'&&!/^d?L/.test(id))continue;
+      // From the porch the great west window remains transmissive all
+      // the way to the clock roof. Do not remove the backdrop of the glass.
+      if(this.entrance&&key==='H'&&(this.chapel===false?!/^d?L/.test(id):/^(d?C05|W04)$/.test(id)))continue;
       if(key==='C01'&&(id.startsWith('I')||id.startsWith('dI')))continue;
       if(key[0]==='I'&&id[0]==='I')continue;
       for(let k=0;k<5;k++){

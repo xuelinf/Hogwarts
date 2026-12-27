@@ -74,7 +74,13 @@ export const winds=`
         transformed.xz+=exposed*vec2(.063,-.026)*(wind+eddy)*gust;
         if(leafy){
            float flutter=sin(uTime*6.8+p.x*4.1+p.y*6.47+p.z*4.61);
-           float tip=uv.y*(layer==35.&&p.y>29.&&p.y<48.?1.:smoothstep(54.052,54.7,p.y));
+           float bladeLength=uv.y;
+           if(layer==35.&&uv.x>10.&&uv.x<14.){
+              float y=uv.x<11.?536.:uv.x<12.?493.:uv.x<13.?1119.:1123.;
+              float apex=uv.x<11.?19.:uv.x<12.?26.:uv.x<13.?628.:614.;
+              bladeLength=clamp((y+(uv.y-1.)*1254.)/(y-apex),-.099,1.);
+           }
+           float tip=bladeLength*(layer==35.&&p.y>29.&&p.y<48.?1.:smoothstep(54.052,54.7,p.y));
            float small=autumn?.019:.011;
            transformed+=tip*vec3(.444*wind+.67*flutter,.76*eddy+.33*flutter,.63*wind-.382*flutter)*small*gust;
         }

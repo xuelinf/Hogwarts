@@ -1,4 +1,5 @@
 import {asset} from './Resources.js';
+import {unpackPlane} from './Transfer.js';
 /* Distances are metres. Grid, swell direction, dispersion and phases use
  * the same world coordinates as the seven dinghies and weather.py.
  * There is exactly one manifold, including across the harbour boundary.
@@ -29,6 +30,54 @@ function surface(){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(new T.BufferAttribute(ix,1));
   g.computeBoundingSphere();g.boundingSphere.radius+=1;
+  // Indices refer to the original, watertight grid. Only the submission
+  // list changes. No re-tessellation, seams or camera-relative wave phase.
+  const runs=[],stride=24;
+  let start=0;
+  for(let j=0;j<nz-1;j+=stride)for(let i=0;i<nx-1;i+=stride){
+    const u=Math.min(i+stride,nx-1),v=Math.min(j+stride,nz-1);
+    const count=6*(u-i)*(v-j);
+    const x=(e[i]+e[u])*.5,z=(s[j]+s[v])*.5;
+    const r=Math.hypot(e[u]-x,s[v]-z)+.047;
+    const box=new T.Box3(new T.Vector3(e[i]-.02,-.18,s[j]-.02),new T.Vector3(e[u]+.02,.18,s[v]+.02));
+    runs.push({start,count,box,x,z,r,draw:true});
+    start+=count;
+  }
+  const order=new Uint32Array(ix.length);
+  start=0;
+  for(let j=0;j<nz-1;j+=stride)for(let i=0;i<nx-1;i+=stride){
+    const u=Math.min(i+stride,nx-1),v=Math.min(j+stride,nz-1);
+    for(let t=j;t<v;t++){
+      const a=6*(t*(nx-1)+i);
+      order.set(ix.subarray(a,a+6*(u-i)),start);
+      start+=6*(u-i);
+    }
+  }
+  ix.set(order);
+  g.index.setUsage(T.DynamicDrawUsage);
+  g.userData.trim=(detail,active=true)=>{
+    const clip=detail.clip,skyline=detail.ridge&&detail.horizon;
+    const walls=detail.masonry?.active&&detail.masonry;
+    let changed=false;
+    for(const t of runs){
+      // Horizon takes a horizontal enclosing radius and a top elevation.
+      // The five swells sum to at most 95 mm, including at the shoreline.
+      const draw=!active||(clip.intersectsBox(t.box)&&
+         !(skyline&&skyline.blocked(t.x,.18-t.r,t.z,t.r))&&
+         !(walls&&walls.box(t.box)));
+      if(draw!==t.draw){t.draw=draw;changed=true}
+    }
+    if(!changed)return;
+    let k=0;
+    for(const run of runs)if(run.draw){
+      ix.set(order.subarray(run.start,run.start+run.count),k);
+      k+=run.count;
+    }
+    g.setDrawRange(0,k);
+    if(k>0){
+      g.index.clearUpdateRanges();g.index.addUpdateRange(0,k);g.index.needsUpdate=true;
+    }
+  };
   return g;
 }
 async function waves(){
@@ -80,6 +129,7 @@ const glints=`
  uniform float uTime;
  uniform vec3 uHull[7];
  uniform sampler2D uMirror;
+ uniform sampler2D uLandfall;
  uniform mat4 uReflect;
  uniform float uReflecting;
  varying vec3 vPoint;
@@ -105,16 +155,26 @@ const glints=`
     vec2 rolls=wind((bath-uTime*.011)*.0784929,uTime/6.34).rg;
     vec2 capillary=wind(((spin*bath)+uTime*vec2(.006,.019))*.275406,uTime/3.63).ba*spin;
     vec2 drift=texture2D(uGrain,(p+uTime*vec2(-.338,-.62))*.00262).rg;
-    vec2 swell=wind((p-vec2(.12,.41)*uTime)*.009666+.71,(uTime*.513+1.6)/6.34).rg;
-    vec2 ripples=wind((p-vec2(.14,.63)*uTime)*.00193-.074,(uTime*.146)/6.34).rg;
+    vec4 surge=wind((p-vec2(.12,.41)*uTime)*.009666+.71,(uTime*.513+1.6)/6.34);
+    vec2 swell=surge.rg;
+    vec4 longWind=wind((p-vec2(.14,.63)*uTime)*.00193-.074,(uTime*.146)/6.34);
+    vec2 ripples=longWind.rg;
     float energy=.44+.72*smoothstep(.216,.74,drift.r+.235*bend.y+.103*drift.g);
     // A second wind direction breaks the long regular cross-lake bands.
     // Its derivative footprint suppresses high frequencies on the horizon.
     const mat2 alternate=mat2(.646,.763,-.763,.646);
-    vec2 mixedSea=wind((alternate*(p+1.02*bend)+uTime*vec2(.115,.276))*.017093,uTime*.079).rg*alternate;
+    vec4 crossSea=wind((alternate*(p+1.02*bend)+uTime*vec2(.115,.276))*.017093,uTime*.079);
+    vec2 mixedSea=crossSea.rg*alternate;
     float spread=.22+.48*smoothstep(.129,.641,drift.g+.14*bend.x);
     vec2 slope=vSlope*(1.-smoothstep(.61,4.,footprint))+
        energy*(1.-.812*vCove)*(rolls*.747+capillary*.699+mix(swell,mixedSea,spread)*.682+ripples*.161);
+    // Keep the roughness of a gust after the smallest waves drop below
+    // the pixel footprint. Each wave packet already stores a shorter,
+    // independent spectrum in BA, with matching derivatives and mipmaps.
+    vec2 burst=surge.ba*.721+longWind.ba*.336+crossSea.ba*alternate*.647;
+    float reach=(1.-.916*vCove)*smoothstep(4.,68.,d);
+    slope+=burst*reach*energy*.461;
+    float driftLine=dot(.621*rolls+.314*capillary+.977*burst+.862*swell+.67*mixedSea+.437*ripples,v.xz)*reach*energy;
     float occ=0.;
     if(all(lessThan(abs(vPoint.xz-vec2(-84.,88.)),vec2(12.3,18.2)))){
       for(int k=0;k<7;k++){
@@ -141,7 +201,14 @@ const glints=`
     vec4 projection=uReflect*vec4(ray,0.);
     vec2 steer=(projection.xy/max(.14,projection.w)*.5+.5)-uv;
     float farR=smoothstep(78.,968.,d);
-    float waveSize=mix(.448,.136,farR);
+    // On a nearby bank a surface normal can only displace the image
+    // over the short distance between the crest and solid material.
+    vec2 bankUV=(vPoint.xz+vec2(416.,248.))/vec2(768.,576.);
+    float edgeLand=texture2D(uLandfall,bankUV).r*24.;
+    float sound=smoothstep(.0,.016,min(min(bankUV.x,bankUV.y),min(1.-bankUV.x,1.-bankUV.y)));
+    float metres=mix(24.,edgeLand,sound);
+    float offshore=smoothstep(.0,13.8,metres);
+    float waveSize=mix(.448,.136,farR)*mix(.029,1.,offshore);
     uv+=clamp(steer,vec2(-.147),vec2(.147))*waveSize*mix(.33,1.,smoothstep(3.,13.,d));
     vec2 edge=min(uv,1.-uv);
     float live=smoothstep(.001,.047,min(edge.x,edge.y))*uReflecting*step(.0,uv0.w);
@@ -167,6 +234,15 @@ const glints=`
     float ruffle=.056*rake+.193*catspaw+.083*(gust-.61);
     c*=1.+ruffle*(1.-vCove*.826)*(1.-.633*farR);
     c+=vec3(.021,.029,.045)*sheen*max(.0,rake+.214)*(.18+.82*gust)*(1.-.8*uTwilight);
+    // Dark facets reflect the wooded bank. The longer wind streaks hide
+    // the specular edge gradually at the lee of the sheltering headland.
+    float brightFacet=smoothstep(-.037,.171,ray.y);
+    float fresh=clamp((.324+.346*gust)*rake+26.38*driftLine,-1.,1.);
+    float turns=smoothstep(7.,71.,d)*(1.-.764*farR)*(1.-.931*vCove);
+    c*=1.+((.327+.276*catspaw)*fresh+.127*(brightFacet-.625)-.062)*turns;
+    c+=mix(vec3(.022,.037,.053),reflectColour,.167)*(.015+.293*max(.0,fresh))*sheen*turns;
+    float shelter=exp(-metres*.453);
+    c*=1.-shelter*(.262+.061*bend.r);
     c=mix(c,haze*.904,min(.58,.61*mist));
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
@@ -174,14 +250,23 @@ const glints=`
  }
 `;
 
-export async function reservoir(scene,renderer,shared,sky,campus){
-  const packet=await waves();
-  const target=new T.WebGLRenderTarget(768,432,{type:T.HalfFloatType,depthBuffer:true,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter});
+export async function reservoir(scene,renderer,shared,sky,campus,fields){
+  const [packet,bank]=await Promise.all([fields.uniform('fetch',waves),unpackPlane(asset('craft/soundings.ray'))]);
+  const land=new T.DataTexture(new Uint8Array(bank.raw),bank.width,bank.height,T.RedFormat);
+  land.name='Shoreline / distance in metres';
+  land.magFilter=land.minFilter=T.LinearFilter;land.needsUpdate=true;
+  // Match the scene's MSAA and colour formats on the first turn towards
+  // the lake. This also gives moving silhouettes real subpixel coverage
+  // before the reflection is filtered into ripples. Depth is for the pass
+  // only. No viewer samples it, so only the colour needs resolving.
+  const samples=Math.min(4,renderer.capabilities.maxSamples);
+  const target=new T.WebGLRenderTarget(768,432,{type:T.HalfFloatType,samples,depthBuffer:true,
+     resolveDepthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter});
   target.texture.name='Loch · live reflection';
   const mirror=new T.PerspectiveCamera(),projection=new T.Matrix4(),active=U(0),lag=U(0);
   let ready=false;
   const boats=[[-90.14,98.04],[-90.34,92.52],[-77.91,98.49],[-77.79,92.83],[-85.59,84.69],[-82.39,80.14],[-85.61,77.66]].map(([x,z])=>new T.Vector3(x,z,0));
-  const mat=new T.ShaderMaterial({uniforms:{...shared,uWaves:U(packet),uHull:U(boats),uLag:lag,uReflecting:active,uMirror:U(target.texture),uReflect:U(projection)},
+  const mat=new T.ShaderMaterial({uniforms:{...shared,uLandfall:U(land),uWaves:packet,uHull:U(boats),uLag:lag,uReflecting:active,uMirror:U(target.texture),uReflect:U(projection)},
     name:'Loch · deep water / wind packets',vertexShader:swells,fragmentShader:sky+glints,side:T.FrontSide});
   const sheet=new T.Mesh(surface(),mat);
   sheet.name='Black Lake · continuous fetch';sheet.matrixAutoUpdate=false;
@@ -270,6 +355,6 @@ export async function reservoir(scene,renderer,shared,sky,campus){
     }
   }
 
-  return {capture,setSea,exposed,enabled(value){active.value=value&&ready?1:0;},get present(){return sheet.visible},
-   dispose(){if(query)gl.deleteQuery(query);sheet.removeFromParent();sheet.geometry.dispose();mat.dispose();packet.dispose();target.dispose()}};
+  return {capture,setSea,exposed,trim(detail,active=true){if(sheet.visible)sheet.geometry.userData.trim(detail,active)},enabled(value){active.value=value&&ready?1:0;},get present(){return sheet.visible},
+   dispose(){if(query)gl.deleteQuery(query);sheet.removeFromParent();sheet.geometry.dispose();mat.dispose();packet.value.dispose();land.dispose();target.dispose()}};
 }

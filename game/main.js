@@ -1,8 +1,10 @@
-import {verifyResources} from './Resources.js';
+import {verifyResources,streaming} from './Resources.js';
 import {Reach} from './Reach.js';
 import {World} from './World.js';
+import {pictureDesk} from './Plate.js';
 import {Acoustics} from './Acoustics.js';
-import {Ground,navUrl} from './Ground.js';
+import {Ground,navUrl,unpack} from './Ground.js';
+import {Crossings} from './Crossings.js';
 import {Traveler,metres} from './Traveler.js';
 import {Atlas} from './Atlas.js';
 import {groundPicker} from './Point.js';
@@ -14,19 +16,38 @@ const stateKey='highland.college.3';
 function read(){
   try{return JSON.parse(localStorage.getItem(stateKey))??{}}catch{return {}}
 }
-let noticeTimer,keysTimer;
+let noticeTimer,keysTimer,stopped=false;
+const safeMode=new URL(location.href).searchParams.get('preset')==='light';
+function compatibility(){
+  const url=new URL(location.href);
+  url.searchParams.set('delivery','stream');
+  url.searchParams.set('preset','light');
+  location.replace(url.href);
+}
 function note(s){
   clearTimeout(noticeTimer);$('messages').textContent=s;
   noticeTimer=setTimeout(()=>$('messages').textContent='',2600);
 }
 function fatal(error){
-  console.error(error);$('boot').classList.remove('gone');
+  if(stopped)return;
+  stopped=true;console.error(error);
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('boot').classList.remove('gone');$('hud').hidden=true;
   $('phase').textContent=error.message||String(error);
   $('boot').classList.add('blocked');
   $('lesson').textContent=error.hint||'请检查网络、浏览器硬件加速与可用内存。';
   $('retry').hidden=false;$('retry').onclick=()=>location.reload();
+  if(!safeMode&&error.name!=='AssetError'){
+     $('lighter').hidden=false;$('lighter').onclick=compatibility;
+  }
 }
+canvas.addEventListener('webglcontextlost',()=>{
+  fatal(Object.assign(new Error('浏览器中断了图形渲染'),{
+    hint:'请关闭占用显存较多的程序后重试。保留上次保存的步行位置。'
+  }));
+});
 const ratio=(value,text)=>{
+  if(stopped)return;
   $('bar').firstElementChild.style.width=(value*100).toFixed(1)+'%';
   $('phase').textContent=text;
 };
@@ -72,11 +93,14 @@ function nearby(p,places){
 async function main(){
   await verifyResources();
   let state=read(),w=new World(canvas);
-  const [g,places]=await Promise.all([Ground.open(),fetch(navUrl('places.json')).then(r=>r.json())]);
+  const [g,places,treads]=await Promise.all([Ground.open(),fetch(navUrl('places.json')).then(r=>r.json()),unpack('turns')]);
+  const lifts=w.crossings=new Crossings(g,treads);
   const spawn={x:-53.05,y:53.98,z:39.45,heading:85,pitch:.19};
-  const valid=state.pos&&Object.values(state.pos).every(Number.isFinite)&&g.fromPoint(state.pos)>=0;
-  const t=new Traveler(g,valid?state.pos:spawn);
-  const a=new Atlas(g,t,places);
+  const valid=state.pos&&Object.values(state.pos).every(Number.isFinite)&&
+     (state.pos.stops==null?g.fromPoint(state.pos)>=0:lifts.restore(state.pos));
+  const t=new Traveler(lifts.grid,valid?state.pos:spawn);
+  t.crossings=lifts;
+  const a=new Atlas(lifts.grid,t,places);
   const audio=new Acoustics();
   const sound=$('sound');
   sound.onclick=async()=>{
@@ -93,7 +117,7 @@ async function main(){
   };
   const quality=$('quality'),field=$('field'),sway=$('sway'),radar=$('radar'),metrics=$('metrics');
   const lamp=$('lamp');lamp.value=state.lamp??'auto';
-  quality.value=String(state.quality??1);field.value=String(state.fov??66);
+  quality.value=String(safeMode?0:state.quality??1);field.value=String(state.fov??66);
   sway.checked=state.sway??true;radar.checked=state.radar??true;metrics.checked=state.metrics??false;
   const apply=()=>{
     w.cam.fov=+field.value;w.quality=+quality.value;w.lamp=lamp.value;t.sway=sway.checked;
@@ -101,43 +125,55 @@ async function main(){
     $('fov').textContent=field.value+'°';w.size(innerWidth,innerHeight);
   };
   apply();for(const el of [quality,field,sway,radar,metrics,lamp])el.oninput=apply;
-  const save=()=>{try{localStorage.setItem(stateKey,JSON.stringify({pos:t.snapshot(),lamp:w.lamp,quality:w.quality,fov:w.cam.fov,sway:t.sway,radar:radar.checked,metrics:metrics.checked}))}catch{}};
+  const save=()=>{try{localStorage.setItem(stateKey,JSON.stringify({pos:t.snapshot(),lamp:w.lamp,quality:safeMode?(state.quality??1):w.quality,fov:w.cam.fov,sway:t.sway,radar:radar.checked,metrics:metrics.checked}))}catch{}};
   const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
+  worker.postMessage({source:g.source,treads});delete g.source;
+  let routeStarted=false;
+  const requestAtlas=()=>{if(!routeStarted){routeStarted=true;worker.postMessage({prime:true})}};
+  if(!streaming)requestAtlas();
   let last=0,answer,current=0,modal='',drag=null,fetching=false,touchPoint=null,reach,spent=-900;
   let lastUI=-1,lastMap=-1,lastSaved=0,lastStats=0,paint=0,rate=0,paused=false;
   const resumeClock=()=>{lastStats=last=performance.now();paint=0};
   worker.onmessage=({data:d})=>{
     if(d.ok)return;
-    if(!d.job&&d.error){console.error(d.error);return}
+    if(!d.job&&d.error){routeStarted=false;console.warn('地图预取未完成',d.error);return}
     if(!answer||d.job!==current)return;
     const callback=answer;answer=null;fetching=false;
+    lifts.planning=false;
+    if(d.points){d.points.stop=d.stop;d.points.lead=d.lead}
     callback(d.error,d.points);
   };
-  worker.onerror=e=>{note('寻路模块加载失败');console.error(e)};
+  worker.onerror=e=>{lifts.planning=fetching=false;note('寻路模块加载失败');console.error(e)};
   const plan=(p,cb)=>{
-    const to=g.fromPoint(p);
+    let to=lifts.grid.fromPoint(p);
+    if(to<0&&p.id)to=g.fromPoint(p);
     if(to<0){cb('无法到达这里');return}
-    answer=cb;fetching=true;
-    worker.postMessage({job:++current,from:t.cell,to});
+    answer=cb;fetching=true;routeStarted=true;
+    lifts.planning=true;
+    worker.postMessage({job:++current,from:t.cell,to,stop:lifts.destination});
   };
-  const cancel=()=>{answer=null;fetching=false;current++};
+  const cancel=()=>{lifts.planning=false;answer=null;fetching=false;current++};
   const hints=()=>{clearTimeout(keysTimer);$('keys').classList.remove('faint');keysTimer=setTimeout(()=>$('keys').classList.add('faint'),12000)};
   a.onPlan=plan;
   a.warn=s=>{cancel();a.target=null;a.points=null;
     for(const b of a.buttons.values())b.classList.remove('active');
     a.render();$('plan').hidden=false;$('destination').textContent='无法到达';$('length').textContent=s;$('guide').disabled=$('follow').disabled=true};
+  const prints=pictureDesk(w);
   const close=()=>{
     if(!modal)return;
+    if(modal==='proof'){prints.release();$('proof').hidden=true}
     cancel();a.visible=false;modal='';$('options').hidden=$('atlas').hidden=true;
     $('hud').hidden=false;canvas.focus();t.release();resumeClock();save();
   };
   const open=(name,tab)=>{
+    if(name==='atlas')requestAtlas();
     if(modal===name)return close();
     if(modal)close();
     if(document.pointerLockElement)document.exitPointerLock();
     document.body.classList.remove('clean');releaseLoupe();t.release();drag=null;
     $('hud').hidden=true;modal=name;$(name).hidden=false;
     if(name==='atlas')a.show(tab);
+    if(name==='proof')prints.shoot();
   };
   const go=(guide=false)=>{
     const to=a.target,path=a.points;
@@ -147,6 +183,8 @@ async function main(){
   $('guide').onclick=()=>go(true);$('follow').onclick=()=>go(false);
   $('open').onclick=$('mini').onclick=()=>open('atlas');
   $('help').onclick=()=>open('options');
+  $('plate').onclick=()=>open('proof');
+  $('putAway').onclick=close;
   $('back').onclick=$('close').onclick=$('resume').onclick=close;
   const full=async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
@@ -181,13 +219,13 @@ async function main(){
           for(let j=points.length-2;j>=0;j--){
             const v=points[j],q=points[j+1];left[j]=left[j+1]+Math.hypot(metres(v,q),v.y-q.y);
           }
-          Object.assign(r,{points,left,at:Math.min(1,points.length-1)});
+          Object.assign(r,{points,left,at:Math.min(1,points.length-1),stop:points.stop||0,lead:points.lead||0});
         });
       }
     }
     $('goal').textContent=r.target.routeName||r.target.name;
     const rise=r.target.y-t.p.y;
-    $('metres').textContent=Math.ceil(r.remain)+' m'+(Math.abs(rise)>4?'　'+(rise>0?'↑ ':'↓ ')+Math.round(Math.abs(rise))+' m':'');
+    $('metres').textContent=t.guiding&&r.waiting?'等待楼梯停稳':Math.ceil(r.remain)+' m'+(Math.abs(rise)>4?'　'+(rise>0?'↑ ':'↓ ')+Math.round(Math.abs(rise))+' m':'');
     $('travel').textContent=t.guiding?'改为指路':'沿路前往';
     $('track').style.width=Math.max(0,100*(1-r.remain/Math.max(.01,r.total)))+'%';
   }
@@ -212,10 +250,20 @@ async function main(){
   }
   const dirs=new Set(['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','PageUp','PageDown']);
   addEventListener('keydown',e=>{
+    if($('gallery').open)return;
     if(e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.code==='Escape'){
       if(modal)close();else if(t.route&&!document.pointerLockElement)t.stop();
       document.body.classList.remove('clean');return;
+    }
+    if(modal==='proof'){
+      if(e.code==='KeyB'&&!e.repeat){e.preventDefault();close()}
+      if(e.code==='Tab'){
+        e.preventDefault();
+        if(document.activeElement===$('putAway')&&!$('download').hidden)$('download').focus();
+        else $('putAway').focus();
+      }
+      return;
     }
     if(e.target===$('filter'))return;
     if(e.code==='KeyJ'&&!e.repeat){e.preventDefault();open('atlas','journal');return}
@@ -230,6 +278,7 @@ async function main(){
     if(e.repeat)return;
     switch(e.code){
       case 'KeyC':e.preventDefault();magnify();break;
+      case 'KeyB':e.preventDefault();open('proof');break;
       case 'KeyR':
         e.preventDefault();
         if(reach&&!reach.activate())note('靠近物件，望向出现的菱形标记');
@@ -293,12 +342,66 @@ async function main(){
     plan(p,(err,path)=>{if(err)note(err);else t.follow(path,p)});
   };
   ratio(.82,'正在点亮庭院');
-  await frame();w.draw(.017,true);await frame();
+  await frame();w.draw(.017,true);reach.drawProbe();await frame();
   await w.warm?.(r=>ratio(.82+.18*r,'正在准备附近通路'));
   if(document.hidden)await frame();
+  if(stopped)return;
   ratio(1,'校园已就绪');
   $('boot').classList.add('gone');$('hud').hidden=false;
   hints();canvas.focus();resumeClock();
+  // A shared stop opens a walking route from the visitor's own saved
+  // position. The address never supplies coordinates or a file name.
+  function destination(stop){
+    if(!stop)return;
+    const reg=a.registry;
+    const floor=reg.levels.find(row=>row.id===stop);
+    const landmark=places.find(row=>row.id===stop);
+    if(!floor&&!landmark){note('地图中没有这个地点，按 M 选择其他目的地');return}
+    const tab=floor?'rooms':'landmarks';
+    if(modal!=='atlas')open('atlas',tab);
+    else{cancel();a.show(tab)}
+    if(floor){
+      reg.enter(reg.houses.find(h=>h.code===floor.code),[floor]);
+    }else{
+      a.select(landmark,true);
+      a.buttons.get(stop)?.scrollIntoView({block:'nearest'});
+    }
+  }
+  // Create the viewer only on request. Removing its document releases
+  // decoded photographs before we resume the 3D render loop.
+  const album=$('gallery'),launch=$('browse');
+  function returnToMap(){
+    if(!album.open)return;
+    album.close();album.replaceChildren();launch.focus();
+  }
+  album.addEventListener('cancel',e=>{e.preventDefault();returnToMap()});
+  launch.onclick=()=>{
+    if(modal!=='atlas'||album.open)return;
+    const portal=document.createElement('iframe');
+    const target=a.registry.selectedFloor?.id||a.target?.id||w.rooms.now?.key||'A';
+    portal.title='校园图册';
+    portal.src='./ui/album.html#'+encodeURIComponent(target);
+    portal.onload=()=>{if(album.open)portal.focus()};
+    const fallback=document.createElement('button');
+    fallback.textContent='返回地图';fallback.onclick=returnToMap;
+    fallback.className='album-fallback';fallback.hidden=true;
+    const late=setTimeout(()=>{if(portal.isConnected)fallback.hidden=false},3500);
+    portal.addEventListener('load',()=>{
+       try{
+         if(portal.contentDocument.querySelector('.attached'))clearTimeout(late);
+       }catch{}
+    });
+    album.replaceChildren(portal,fallback);
+    album.showModal();portal.focus();
+  };
+  addEventListener('message',e=>{
+    if(e.origin!==location.origin||!album.open||modal!=='atlas'||e.source!==album.firstElementChild?.contentWindow)return;
+    const msg=e.data;
+    if(msg?.type!=='college.view'||typeof msg.id!=='string')return;
+    returnToMap();destination(msg.id);
+  });
+  destination(new URL(location.href).searchParams.get('to'));
+  let holdNote=-10000;
   const update=now=>{
     if(document.hidden){last=now;return}
     if(modal){last=now;return}
@@ -306,6 +409,9 @@ async function main(){
     lens(dt);t.tick(dt);w.draw(dt);reach.update();if(audio.active)audio.update(w,t);
     if(now-lastUI>48||lastUI<0){
       a.ribbon();routeHud();lastUI=now;
+      if(streaming&&now-holdNote>2500&&now-w.stream.approach.blocked<180){
+        note('正在载入前方房间，可先转身或后退');holdNote=now;
+      }
     }
     if(now-lastMap>122||lastMap<0){
       if(!radar.hidden&&radar.checked)a.dial();
@@ -328,7 +434,7 @@ async function main(){
     }
     paint++;
   };
-  const loop=now=>{try{if(!paused)update(now);requestAnimationFrame(loop)}catch(e){fatal(e)}};
+  const loop=now=>{if(stopped)return;try{if(!paused)update(now);requestAnimationFrame(loop)}catch(e){fatal(e)}};
   document.addEventListener('visibilitychange',()=>{audio.sync();resumeClock();t.release();save()});
   if(new URL(location.href).searchParams.has('audit')){
     window.walkAudit={g,t,w,a,audio,reach,places,plan,pick,get fps(){return rate},pause(b){paused=b;last=performance.now()},step(dt){update(last+dt*1000)}};

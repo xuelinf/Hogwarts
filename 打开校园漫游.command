@@ -4,12 +4,9 @@ export PYTHONDONTWRITEBYTECODE=1
 if [ -x "./bin/Hogwarts-macOS" ]; then
   exec "./bin/Hogwarts-macOS" "$@"
 fi
+# Equal HTML does not identify a release. Let the selected server bind
+# this directory and choose a free port if the default is already in use.
 port=59749
-url="http://127.0.0.1:$port/"
-if /usr/bin/curl --noproxy '*' --silent --fail --max-time 2 "$url" | cmp -s - ./index.html; then
-  /usr/bin/open -a 'Google Chrome' "$url" 2>/dev/null || /usr/bin/open "$url"
-  exit $?
-fi
 printf '%s\n' '已启动校园漫游，请在漫游期间保留这个窗口。按 Ctrl+C 可停止本机服务。'
 for candidate in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.local/bin/node" node; do
   if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -e 'process.exit(Number(process.versions.node.split(".")[0])<18?1:0)' >/dev/null 2>&1; then

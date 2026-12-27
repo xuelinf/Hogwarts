@@ -24,10 +24,13 @@ export class Floor {
     }
   }
   update(p){
-    if(this.ready&&Math.abs(p.y-this.y)<.63&&Math.hypot(this.x-p.x,this.z-p.z)<5)return;
+    const here=p.y>51&&p.y<81&&Math.abs(p.x+27)<30&&Math.abs(p.z-5)<30;
+    const active=here&&this.g.junction;
+    const pose=active?active.active+512*active.turning:0;
+    if(this.pose===pose&&this.ready&&Math.abs(p.y-this.y)<.63&&Math.hypot(this.x-p.x,this.z-p.z)<5)return;
     const g=this.g,step=2*g.cell,base=g.index(p.x,p.z),x0=base%g.width-N,z0=Math.floor(base/g.width)-N;
     this.x=g.left+(x0+N+.5)*g.cell;this.z=g.near+(z0+N+.5)*g.cell;
-    this.y=p.y;this.ready=true;
+    this.y=p.y;this.ready=true;this.pose=pose;
     const a=this.image.data,w=g.width,unit=g.units,sample=Math.round(unit*p.y),alt=g.extra,low=g.low;
     for(let z=0,j=0;z<N;z++){
       let n=(z0+z*2)*w+x0;
@@ -42,7 +45,7 @@ export class Floor {
             if(d>=0)break;
           }
         }
-        const delta=best/unit;
+        const delta=(active?active.delta(n,sample,best):best)/unit;
         if(Math.abs(delta)<1.47){
           const rise=Math.min(1,Math.abs(delta)*.83);
           a[i]=delta>=0?193+58*rise:193-98*rise;

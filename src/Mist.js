@@ -108,7 +108,7 @@ export const mistResolve=`
  uniform sampler2D mistTex;
  uniform vec2 invMist;
  uniform bool useMist;
- vec4 scatterAt(vec2 uv,float z) {
+ vec4 scatterAt(vec2 uv,float z,float leafCover) {
     vec2 p=(floor(uv/invMist-.5)+.5)*invMist;
     vec4 c=vec4(0.);float weight=0.;
     for(int k=0;k<4;++k){
@@ -118,6 +118,16 @@ export const mistResolve=`
        float m=distAt(j);
        float w=blend.x*blend.y*exp2(-abs(m-z)*24./max(z,.03));
        c+=w*texture2D(mistTex,j);weight+=w;
+    }
+    // A thin twig can fall between all four lower resolution depth
+    // samples. Recover the local air colour only within its own coverage.
+    if(leafCover>.01&&weight<.216){
+      vec4 backdrop=texture2D(mistTex,uv);
+      float path=clamp(z*.053,.173,.814);
+      float occupancy=clamp(leafCover,0.,1.);
+      float confidence=.491*(1.-smoothstep(.007,.216,weight));
+      c+=backdrop*(confidence*mix(1.,path,occupancy));
+      weight+=confidence;
     }
     return c/(.0004+weight);
  }

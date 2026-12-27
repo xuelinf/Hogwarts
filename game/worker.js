@@ -1,9 +1,15 @@
 import {Paths} from './Paths.js';
-const ready=Paths.open();
+import {Ground,unpack} from './Ground.js';
+import {Junction} from './Crossings.js';
+let source,ready,treads;
+const atlas=()=>ready??=Promise.all([Ground.open(source),unpack('ways')])
+ .then(([g,b])=>{const paths=new Junction(new Paths(g,b),treads);source=treads=null;return paths})
+ .catch(e=>{ready=null;throw e});
 self.onmessage=async({data:d})=>{
-  try {
-    const paths=await ready;
-    postMessage({job:d.job,...paths.solve(d.from,d.to)});
-  } catch(e){postMessage({job:d.job,error:e.message})}
+  if(d.source){source=d.source;treads=d.treads;return}
+  try{
+    const paths=await atlas();
+    if(d.prime){postMessage({ok:true});return}
+    postMessage({job:d.job,...paths.solve(d.from,d.to,d.stop)});
+  }catch(e){postMessage({job:d.job,error:e.message})}
 };
-ready.then(()=>postMessage({ok:true})).catch(e=>postMessage({error:e.message}));

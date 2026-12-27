@@ -6,6 +6,7 @@ ROOT = pathlib.Path(__file__).resolve().parent
 
 class Assets(SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+    versioned = False
     extensions_map = dict(SimpleHTTPRequestHandler.extensions_map)
     extensions_map.update({'.js':'text/javascript','.mjs':'text/javascript','.glb':'model/gltf-binary',
         '.hdr':'image/vnd.radiance','.f32':'application/octet-stream','.wasm':'application/wasm'})
@@ -18,9 +19,10 @@ class Assets(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
-        self.send_header('Cache-Control','no-cache')
+        self.send_header('Cache-Control','no-cache' if self.versioned else 'no-store')
         super().end_headers()
     def send_head(self):
+        self.versioned = False
         host=self.headers.get('Host','').split(':')[0]
         parts=unquote(urlsplit(self.path).path).replace('\\', '/').lstrip('/').split('/')
         if any(p.startswith('.') for p in parts) or parts[0].lower() in ('packs','bin','tools','launcher','tests'):
@@ -30,6 +32,12 @@ class Assets(SimpleHTTPRequestHandler):
             self.send_error(403);return
         if host not in ('127.0.0.1','localhost') or (name!=ROOT and ROOT not in name.parents and not (not (ROOT/'vendor').exists() and ROOT.parent/'校园自由漫游' in name.parents)):
             self.send_error(403);return
+        # Only immutable payloads have a versioned URL. An older build on
+        # the same port must not reuse scripts or readiness records by date.
+        self.versioned = (len(parts) >= 3 and parts[0] == 'assets'
+                          and parts[2] not in ('ready.json', 'gpu.json', 'packs'))
+        if not self.versioned and 'If-Modified-Since' in self.headers:
+            del self.headers['If-Modified-Since']
         return super().send_head()
     def list_directory(self, path):self.send_error(404)
     def log_message(self,fmt,*args):

@@ -139,3 +139,29 @@ Contains modified Copernicus Sentinel data 2024, 2025.
 ## 学院版
 
 纹理离线编码使用 [bc7enc_rdo](https://github.com/richgel999/bc7enc_rdo)，随附[许可文件](BC7-LICENSE.txt)。额外的纸卷、寝具、林下植物、木桥、门廊及楼梯来自本项目参数化模型。起伏和汇水数据由现有实测地形三角网导出。
+
+## 林地道路的近景表面
+
+- [Rock Path](https://polyhaven.com/a/rock_path) 由 Amal Kumar 扫描，约 2 米见方。
+- [Mud Forest](https://polyhaven.com/a/mud_forest) 由 eye-candy.xyz 制作，约 2.35 米见方。
+
+按 [Poly Haven 的 CC0 许可](https://polyhaven.com/license) 取用 2K 漫反射、法线、遮蔽、粗糙度与高度数据。在工程中将其重排为组合纹理。路面起伏、轮辙曲线、散布和贴地遮挡由项目的三维几何和运行时材质共同决定。
+
+## 本项目创作的补充材质
+
+本版使用 OpenAI 图像生成工具制作以下表面素材。文件位于资源包的 `craft/` 目录。它们用于木器、石材和植物的局部纹理，场景中的楼层、岩壁、道路与树木均保留三维结构。表中素材和上面的第三方实测扫描分开标明。
+
+| 文件 | 在场景中的用途 |
+| --- | --- |
+| `freestone.png` | 切面浅色石材的孔隙和矿物细节 |
+| `quarterOak.png` | 橡木锯切方向和木纹 |
+| `ivies.png`、`autumn.png` | 攀缘植物和秋叶 |
+| `botany.png`、`monstera.png` | 温室植物叶面 |
+| `heath.png`、`betula.png` | 林下植物和桦叶 |
+| `hessian.png` | 粗纺织物 |
+| `spurs.png` | 树冠梢端的小枝与薄叶轮廓，近处的独立叶片另用秋叶与植物图层 |
+| `ticking.png` | 四间寝室内的细亚麻布面与缝边 |
+| `grass/trampled.png` | 球场被压弯的草茎，与实测草地混合 |
+| `foliose.png` | 片状地衣、细脉与崩边结构，混合于实测岩石表面 |
+
+以上文件的取用范围以本版清单为准。打算重新发布资源包时，请分别核对项目素材和第三方素材的授权。

@@ -1,12 +1,10 @@
+import {unpackPlane} from './Transfer.js';
 import {asset} from './Resources.js';
 import * as T from 'three';
 export async function lanternLight(){
   const url=asset('craft/lanternlight.ray');
-  const f=await fetch(url);
-  if(!f.ok)throw Error('缺少透光场');
-  const bin=await f.arrayBuffer(),[w,h,z]=new Uint32Array(bin,0,3),step=new Float32Array(bin,12,1)[0];
-  const stream=new Blob([new Uint8Array(bin,16)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  const a=new Uint8Array(await new Response(stream).arrayBuffer());
+  const {width:w,height:h,depth:z,raw,step}=await unpackPlane(url,'volume');
+  const a=new Uint8Array(raw);
   if(w*h*z*4!==a.length)throw Error('透光采样数量不符');
   const t=new T.Data3DTexture(a,w,h,z);
   t.format=T.RGBAFormat;t.type=T.UnsignedByteType;

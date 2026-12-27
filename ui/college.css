@@ -20,6 +20,18 @@
 #atlas aside{isolation:isolate;background:linear-gradient(143deg,#1c2d32,#0e1a20 46%,#151f24);box-shadow:10px 0 20px #01090f18}
 #atlas header{padding:26px 25px 21px}
 #atlas header img{width:39px}
+/* In-map photographic index. The 3D canvas remains paused and intact. */
+#atlas #browse{flex:none;gap:6px;margin-left:auto;color:#e5c895;font-size:13px;display:flex;align-items:center;background:none;letter-spacing:.07em;min-height:36px;padding:6px 9px;border:1px solid #e6c78760;border-radius:4px}
+#atlas #browse svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.5}
+#atlas #browse:hover{color:#fff3db;background:#f2d29112}
+#gallery{max-width:none;max-height:none;background:#101516;border:0;padding:0;margin:0;width:100vw;height:100dvh;overflow:hidden;color:inherit}
+#gallery iframe{width:100%;height:100%;border:0;display:block}
+#gallery::backdrop{background:#101516}
+#gallery .album-fallback{position:absolute;top:8px;right:10px;background:#1a292c;color:#eee9da;padding:.8em 1.6em;border:1px solid #dac497}
+@media(max-width:1020px){#atlas #browse{padding-inline:7px}}
+@media(max-width:850px){#atlas #browse svg{display:none}#atlas #browse{padding:4px 8px;min-height:32px}}
+@media(max-width:630px){#atlas aside header{display:flex;gap:9px;padding:6px 13px}#atlas #browse{font-size:12px}#atlas #browse svg{display:block}}
+
 #atlas header h1{font-size:23px;letter-spacing:.19em}
 #atlas header small{font-size:9px;letter-spacing:.265em}
 #atlas .filter{padding:0 20px 12px;position:relative}
@@ -136,4 +148,21 @@
 #boot.blocked #bar{visibility:hidden;margin-top:12px}#boot.blocked #phase{font:500 17px/1.6 var(--serif);letter-spacing:.055em;color:#eddbb8}
 #boot.blocked #lesson,#boot.blocked #phase{height:auto;max-width:min(88vw,34em);white-space:normal;overflow-wrap:anywhere;text-align:center;padding:0 12px}
 #boot.blocked #lesson{font-size:13px;line-height:1.85;letter-spacing:.03em;color:#c8c4b8;user-select:text}
-#boot.blocked #retry{display:block;margin:18px auto 0}
+#boot.blocked #retryOptions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:18px}
+#boot.blocked #lighter{font-size:13px;padding:10px 16px;border:1px solid #af96638f;border-radius:4px;color:#eddbb8;background:#0d171fcc}
+#boot.blocked #lighter:hover{background:#4d4330}
+
+
+/* Photographs appear against a plain mount. The action bar is not baked in. */
+#proof{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:clamp(9px,2vw,25px);padding-bottom:max(14px,env(safe-area-inset-bottom));background:#0b1012;z-index:7}
+#proof[hidden],#proof [hidden]{display:none}
+#printArea{display:grid;place-items:center;min-height:0;overflow:hidden}
+#print{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;user-select:auto}
+#printBar{padding-top:14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;color:#e8dfd1;font-size:13px;letter-spacing:.05em}
+#printInfo{flex:1;min-width:10em;font-family:var(--serif);font-size:15px}
+#download{font-size:13px;color:#211c18;background:#ecd5a5;letter-spacing:.06em;padding:9px 21px;text-decoration:none;border-radius:3px}
+#download:hover{background:#ffe9ba}
+#download:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#putAway{min-height:38px;padding:0 6px}
+#putAway kbd{font:11px system-ui;color:#decba2;border:1px solid var(--line);padding:1px 5px;border-radius:3px}
+@media(max-width:630px){#printInfo{flex-basis:100%;font-size:13px}#printBar{padding-top:8px;gap:8px 15px}.tools{gap:6px}.place{gap:6px;max-width:calc(100vw - 235px)}.place small,.place span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.place div{min-width:0}.place img{display:none}.tools .icon{width:31px;height:35px}}

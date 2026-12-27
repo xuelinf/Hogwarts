@@ -24,7 +24,7 @@ export class Traveler{
     this.onArrive=()=>{};this.onStop=()=>{};this.onBlocked=()=>{};
     this.limit=()=>true;this.sway=true;
   }
-  snapshot(){return {...this.p,yaw:this.heading,pitch:this.pitch}}
+  snapshot(){return this.crossings?this.crossings.saving(this):{...this.p,yaw:this.heading,pitch:this.pitch}}
   look(dx,dy){
     this.arrival=null;
     this.heading=angle(this.heading+dx);
@@ -43,7 +43,7 @@ export class Traveler{
     const path=[start,...points];
     const left=new Float32Array(path.length);
     for(let i=path.length-2;i>=0;i--)left[i]=left[i+1]+length(path[i],path[i+1]);
-    this.route={points:path,at:1,left,total:left[0],remain:left[0],target,guide};
+    this.route={points:path,at:1,stop:points.stop||0,lead:points.lead||0,left,total:left[0],remain:left[0],target,guide};
     this.guiding=!guide;
     this.arrival=null;this.lookTime=0;this.release();
   }
@@ -51,6 +51,7 @@ export class Traveler{
     const g=this.g,p=this.p;
     const t=g.trace(this.cell,p.x,p.z,x,z);
     if(t<0||!this.limit(x,z))return false;
+    if(this.guiding&&this.crossings?.waiting(this)&&this.crossings.map.entries.has(t))return false;
     const dist=Math.hypot(p.x-x,p.z-z);
     p.x=x;p.z=z;p.y=g.get(t)/g.units;this.cell=t;
     this.distance+=dist;return true;
@@ -82,6 +83,7 @@ export class Traveler{
   }
   followStep(dt,run){
     const p=this.p,r=this.route;
+    r.waiting=false;
     let q=this.ahead(1.85);
     if(Math.abs(q.y-p.y)>.37)q=this.ahead(1.06);
     const dy=(q.y-p.y)/Math.max(.32,metres(p,q));
@@ -99,10 +101,12 @@ export class Traveler{
     while(d>0&&r.at<r.points.length){
       const b=r.points[r.at],s=metres(p,b);
       const k=Math.min(.038,d,s);
+      if(r.lead&&r.at>r.lead)r.lead=0;
       if(s<=1e-7){r.at++;continue}
       const x=s<=k?b.x:p.x+(b.x-p.x)*k/s,z=s<=k?b.z:p.z+(b.z-p.z)*k/s;
       if(!this.step(x,z)){
         if(!this.limit(x,z))return;
+        if(this.crossings?.waiting(this)){r.waiting=true;return}
         this.stop();this.onBlocked('前面通道变窄了，已停下');return;
       }
       d-=k;

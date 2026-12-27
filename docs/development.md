@@ -6,7 +6,10 @@
 | --- | --- |
 | [game/main.js](../game/main.js) | 页面启动、键鼠和触摸输入、设置与主循环 |
 | [game/World.js](../game/World.js) | 场景、摄影机、反射和帧调度 |
-| [game/Stream.js](../game/Stream.js) | 预取与分区可见性 |
+| [game/Stream.js](../game/Stream.js) 与 [Approach.js](../game/Approach.js) | 行进方向、预取与分区可见性 |
+| [game/Loch.js](../game/Loch.js) 和 [Cloudbreak.js](../game/Cloudbreak.js) | 湖面倒影、近岸水波、云层和穹顶 |
+| [game/Understorey.js](../game/Understorey.js) 与 [Lobes.js](../game/Lobes.js) | 林下植物、枝叶几何和风动 |
+| [ui/album.html](../ui/album.html) | 浏览楼层实机照片，从地图交回已核对的地点编号 |
 | [game/Rooms.js](../game/Rooms.js) 与 [Workshop.js](../game/Workshop.js) | 二进制房间、离线光照、工作线程 |
 | [game/Ground.js](../game/Ground.js) 与 [Paths.js](../game/Paths.js) | 多层行走地面和路线搜索 |
 | [game/Directory.js](../game/Directory.js) 与 [Atlas.js](../game/Atlas.js) | 建筑索引、可检索物件和地图 |

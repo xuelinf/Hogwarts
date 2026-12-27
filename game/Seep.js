@@ -30,3 +30,56 @@ export function seep(shader){
    roughnessFactor=clamp(roughnessFactor-.172*wet+local*.056*(speck.r-.46),.274,.988);
  `);
 }
+
+
+// The six flights have different bearings. Fit the walking line in the
+// surveyed coordinates of each run. A worn bowl catches a film of rain,
+// whereas the vertical returns and the unreached ends carry mineral stains.
+export function steps(s){
+  s.vertexShader='centroid varying float vTread;\n'+s.vertexShader
+    .replace('vTrait=_surface;',`vTrait=_surface;
+      vec2 u=vCampus.xz;
+      if(vCampus.y>50.087) vTread=u.x+65.;
+      else if(vCampus.y>30.523) vTread=dot(u-vec2(-63.256,54.145),vec2(.083045,-.996546));
+      else if(vCampus.y>27.856) vTread=dot(u-vec2(-28.386,58.639),vec2(.936329,-.351123));
+      else if(vCampus.y>12.738) vTread=dot(u-vec2(-28.254,65.233),vec2(.10291,.994691));
+      else if(vCampus.y>10.604) vTread=dot(u-vec2(-55.971,69.456),vec2(.832050,.5547));
+      else vTread=u.y-74.;
+    `);
+  s.fragmentShader='centroid varying float vTread; uniform sampler2D uGrain;\n'+s.fragmentShader
+   .replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    vec3 worldUpright=nonPerturbedNormal*mat3(viewMatrix);
+    float shelfTop=smoothstep(.32,.91,worldUpright.y);
+    float across=vTread;
+    vec2 aprons=vec2(across,vCampus.y*1.438+dot(vCampus.xz,vec2(.532,.381))*shelfTop);
+    vec4 depthMarks=texture2D(uGrain,vCampus.xz*vec2(.315,.572)+vCampus.y*.091);
+    vec4 ribs=texture2D(uGrain,aprons*mix(vec2(1.677,.163),vec2(1.126,.917),shelfTop)+.129*depthMarks.xy);
+    ribs=mix(ribs,.623*depthMarks+.377*ribs,shelfTop*.786);
+    vec4 crust=texture2D(uGrain,aprons*vec2(3.62,2.71)+.477*ribs.xy);
+    vec4 pitting=texture2D(uGrain,vec2(.883*across+.416*vCampus.y,.733*vCampus.y-.463*across)*9.28+.813);
+    float burnish=smoothstep(.168,.833,depthMarks.r+.191*ribs.g);
+    float margin=smoothstep(.768,1.333,abs(across)+.391*(ribs.r-.5)+.186*(crust.a-.5));
+    float closeToLake=1.-smoothstep(1.3,9.6,vCampus.y);
+    float upright=smoothstep(.226,.812,.782*ribs.r+.218*crust.r);
+    float deposit=clamp(.681*margin+.157*closeToLake+.233*(1.-vGi.a)+.307*upright,0.,1.);
+    float grit=.553*ribs.r+.23*crust.r+.22*pitting.a;
+    float algae=smoothstep(.68,.922,.479*deposit+.813*grit+.085*depthMarks.g);
+    float oxalate=smoothstep(.66,.85,crust.g*.49+ribs.y*.21+pitting.r*.30);
+    float track=1.-smoothstep(.127,.637,abs(across+.216-.386*sin(vCampus.y*.781)));
+    float sheen=shelfTop*clamp(.822*track+.271*closeToLake+.763*burnish-.453*margin,0.,1.);
+    vec3 masonry=diffuseColor.rgb;
+    float milled=clamp((crust.r-.52)*.733+(pitting.r-.508)*.482,-.368,.347);
+    masonry*=vec3(1.213,1.258,1.237)*(1.+milled)*mix(1.,.537,deposit);
+    masonry*=mix(vec3(1.),vec3(.816,.693,.647),upright*(1.-.48*shelfTop));
+    masonry=mix(masonry,vec3(.043,.059,.021)*(.86+.731*crust.x),algae*.891);
+    masonry=mix(masonry,vec3(.289,.302,.218),.285*oxalate*(1.-track));
+    diffuseColor.rgb=masonry*mix(1.,.732,sheen);
+    roughnessFactor=clamp(mix(roughnessFactor,.153+.139*crust.g,sheen*.91)+algae*.214+milled*.176,.115,.823);
+   `)
+   .replace('        // RECEIVER',`        // RECEIVER
+        // Broken grazing reflections on damp, polished nosings.
+        float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
+        reflectedLight.indirectSpecular*=1.+sheen*(.31+grazing*.69);
+   `);
+}

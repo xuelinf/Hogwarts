@@ -1,18 +1,13 @@
 // Trail occlusion is packed as linear R8, with south at the first row.
 // The matching ENU rectangles are in college/trail_contact.py.
 import * as T from 'three';
+import {unpackPlane} from './Transfer.js';
 import {asset} from './Resources.js';
 
 export async function contactTexture() {
-  const response = await fetch(asset('craft/contact.ray'));
-  if (!response.ok) throw Error('林道接触阴影数据不可用');
-  const data = await response.arrayBuffer();
-  const header = new DataView(data);
-  const w = header.getUint32(0,true), h = header.getUint32(4,true);
+  const {raw,width:w,height:h}=await unpackPlane(asset('craft/contact.ray'));
   if (w !== 4096 || h !== 3840) throw Error('林道接触阴影尺寸不符');
-  const bytes = new Blob([new Uint8Array(data,8)]).stream()
-    .pipeThrough(new DecompressionStream('deflate'));
-  const pixels = new Uint8Array(await new Response(bytes).arrayBuffer());
+  const pixels = new Uint8Array(raw);
   if (pixels.length !== w*h) throw Error('林道接触阴影数据不完整');
   const map = new T.DataTexture(pixels,w,h,T.RedFormat,T.UnsignedByteType);
   map.name = 'Trail contact';

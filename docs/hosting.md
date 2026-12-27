@@ -29,6 +29,7 @@ python3 tools/assets.py verify
 | `<id>/campus.json` | 校园场景分区索引 |
 | `<id>/navigation/` | 步行地面、楼层、物件与路线 |
 | `<id>/craft/rooms/` | 可交互室内与室外构件 |
+| `<id>/craft/views/` | 图册使用的 453 张实机照片，按浏览的地点读取 |
 | `<id>/zones/`、`distant/`、`levels/` | 高精区域、远景与层次几何 |
 | `<id>/textures/`、`stream/`、`sky/` | 材质、预览资源和环境照明 |
 

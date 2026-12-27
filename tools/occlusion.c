@@ -17,10 +17,37 @@ typedef struct Camera {float m[16];Vec at;float fx,fy;} Camera;
 static Camera eye;
 static float pix[W*HGT],coarse[PW*PH];
 static U numCells,activeCount,active[PACKET],faceCount;
-static float radius=-1;
-static Vec last;
 static Cell* cells;
 static Vec* vertices;
+static float radius=-1;
+// Coarse silhouettes are used ONLY for proving occlusion. Dropping tiny
+// blockers can reveal more of the original artwork but cannot hide it.
+static unsigned char limit[PACKET][6];
+static U picked[PACKET];
+static inline float d2(float a){return a*a;}
+static void classify(U j){
+  Cell c=cells[j];
+  if(c.n>63)return;
+  Vec tmp[3*64];unsigned char rank[64],n[7]={0},base[7];
+  Vec* source=vertices+3*c.start;
+  for(U i=0;i<c.n;i++){
+    Vec *v=source+3*i;
+    Vec a={v[1].x-v->x,v[1].y-v->y,v[1].z-v->z};
+    Vec b={v[2].x-v->x,v[2].y-v->y,v[2].z-v->z};
+    float area=.25f*(d2(a.y*b.z-a.z*b.y)+d2(a.z*b.x-a.x*b.z)+d2(a.x*b.y-a.y*b.x));
+    U lev=area>d2(11.5f)?0:area>d2(5.f)?1:area>d2(2.4f)?2:
+          area>d2(1.16f)?3:area>d2(.62f)?4:area>d2(.32f)?5:6;
+    rank[i]=lev;n[lev]++;
+  }
+  base[0]=0;
+  for(U k=0;k<6;k++)limit[j][k]=base[k+1]=base[k]+n[k];
+  for(U i=0;i<c.n;i++){
+    U start=3*base[rank[i]]++;
+    for(U k=0;k<3;k++)tmp[start+k]=source[3*i+k];
+  }
+  for(U i=0;i<3*c.n;i++)source[i]=tmp[i];
+}
+static Vec last;
 extern unsigned char __heap_base;
 unsigned char* store(){return &__heap_base;}
 Camera* settings(){return &eye;}
@@ -40,9 +67,9 @@ U install(){
         vertices[t]=(Vec){x+dx*a,y+dy*b,z+dz*e};
     }
   }
+  for(U j=0;j<numCells;j++)classify(j);
   return header[1];
 }
-static inline float d2(float a){return a*a;}
 static inline float dist(Vec a, Vec b){return d2(a.x-b.x)+d2(a.y-b.y)+d2(a.z-b.z);}
 static inline void local(float r) {
   if(r==radius&&dist(last,eye.at)<12.25f)return;
@@ -53,7 +80,14 @@ static inline void local(float r) {
     float x=max(0.f,max(c->lo.x-last.x,last.x-c->hi.x));
     float y=max(0.f,max(c->lo.y-last.y,last.y-c->hi.y));
     float z=max(0.f,max(c->lo.z-last.z,last.z-c->hi.z));
-    if(x*x+y*y+z*z<(r+3.5f)*(r+3.5f))active[activeCount++]=j;
+    float d=x*x+y*y+z*z;
+    if(d>=d2(r+3.5f))continue;
+    U n=c->n;
+    if(r>90.f&&n<=63){
+       U tier=d>d2(230)?0:d>d2(187)?1:d>d2(143)?2:d>d2(105)?3:d>d2(84)?4:d>d2(64)?5:6;
+       if(tier<6)n=limit[j][tier];
+    }
+    if(n){picked[activeCount]=n;active[activeCount++]=j;}
   }
 }
 static inline Vec transform(Vec v){
@@ -113,9 +147,9 @@ U build(float distance){
  for(U k=0;k<activeCount;k++){
    Cell *c=cells+active[k];
    if(culled(c))continue;
-   faceCount+=c->n;
+   U n=picked[k];faceCount+=n;
    Vec* p=vertices+c->start*3;
-   for(U l=0;l<c->n;l++,p+=3)draw(transform(p[0]),transform(p[1]),transform(p[2]));
+   for(U l=0;l<n;l++,p+=3)draw(transform(p[0]),transform(p[1]),transform(p[2]));
  }
  for(int row=0;row<PH;row++)for(int col=0;col<PW;col++){
    float z=1e4f;

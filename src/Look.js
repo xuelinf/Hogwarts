@@ -1,25 +1,42 @@
 /** Optional renderer for the supplied vertex lighting. Core asset loader stays independent. */
 import * as T from 'three';
+import {study,distillery} from '../game/Phials.js';
+import {streaming} from '../game/Resources.js';
+import {lastLight,placeSun} from '../game/Breaklight.js';
+import {transfer} from '../game/Transfer.js';
+import {createSkylights} from '../game/Skylights.js';
+import {createFields} from '../game/Fields.js';
+import {chipStone} from '../game/Cartway.js';
+import {porchLight,porchRole,finishPorch} from '../game/Porch.js';
+import {finishAt,finishSurface} from '../game/JoineryLight.js';
 import {spanTimber} from '../game/Sapwood.js';
-import {seep} from '../game/Seep.js';
+import {citrus} from '../game/Citrus.js';
+import {library} from '../game/ReadingLight.js';
+import {register,width as stoneWidth} from '../game/Grainline.js';
+import {rubble} from '../game/Rubble.js';
+import {seep,steps} from '../game/Seep.js';
 import {lanternLight} from '../game/Radiance.js';
 import {setOut,inGlass,quarries} from '../game/Lancets.js';
 import {well} from '../game/FourWinds.js';
 import {exposure,applyBed} from '../game/Equinox.js';
 import {candleUniforms,declarations,contribute} from '../game/Footlights.js';
 import { loadLights, localLighting } from './Lights.js';
+import {libraryLight} from '../game/Scriptorium.js';
 import { Mist } from './Mist.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import {glasswork,optic,glaze} from '../game/Optics.js';
+import {watchPane,watchGlass} from '../game/NightWatch.js';
 import {strata,shoreBed,track,upright} from '../game/Strata.js';
 import {textile,napShader} from '../game/Nap.js';
 import {embers,burning} from '../game/Embers.js';
+import {cinder,scorch} from '../game/Hearthwork.js';
 import {foreshore} from '../game/Foreshore.js';
 import {reservoir} from '../game/Loch.js';
 import {makeVolume, noise } from './Weather.js';
 
 const U = value => ({ value });
 const rgb = (r,g,b) => new T.Color().setRGB(r,g,b);
+import {strataSky} from '../game/Cloudbreak.js';
 const SKY=`
 vec2 angular(vec3 d) {
   vec3 v=normalize(d);
@@ -27,13 +44,9 @@ vec2 angular(vec3 d) {
 }
 uniform sampler2D uWest, uDuskSky;
 uniform float uTwilight;
-vec3 daylight(vec3 d) {
-  vec2 uv=angular(d);
-  return mix(textureLod(uWest,uv,0.).rgb, textureLod(uDuskSky,uv,0.).rgb, uTwilight);
-}
-`;
+`+strataSky;
 import {air as HAZE,restoreGlen} from '../game/Glen.js';
-function installStandard(m, shared, em, role, surface=null, field=null) {
+function installStandard(m, shared, em, role, surface=null, field=null, zone=null) {
   const shading = m.userData;
   const art=m.name.startsWith('Picture rail | Met ')||m.name==='Folio • oils';
   const windowPane = role==='window', glass = role==='glass', flame = role==='flame';
@@ -42,8 +55,9 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
   const thermal = rgb(...gain);
   if (windowPane && thermal.b>.7) thermal.setRGB(1,.475,.159);
   if (flame) thermal.setRGB(1,.476,.153);
-  const warm = /lamp|candle|wick|ember|glint|honey|oil|lumin|pendant|warm|burner|hearth|flame|alabaster/i.test(m.name);
+  const warm = /lamp|candle|wick|opal chimney|ember|glint|honey|oil|lumin|pendant|warm|burner|hearth|flame|alabaster/i.test(m.name);
   if (warm && thermal.b>.9) thermal.setRGB(1,.447,.162);
+  if (/^C • Opal chimney /.test(m.name)) thermal.multiplyScalar(.17);
   const leaded=/^H • (Apse enamel|Crown glass|Exterior light)/.test(m.name);
   const overGlass=/^Glen • (darkpane|window[23]?)($| \|)/.test(m.name)||role==='window'&&m.name.includes('crown');
   if(overGlass){m.transparent=true;m.side=T.DoubleSide;m.forceSinglePass=true;m.depthWrite=true;}
@@ -53,13 +67,21 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
   const trail=m.name.startsWith('Loch · Slate, wheel ruts');
   const optical=optic(m);
   const writing=m.name==='Folio • laid writing paper';
-  const charcoal=/Folio • afterglow|Char and spalling \| Hot|Copper burner \| Crazed charcoal/.test(m.name);
+  const billet=cinder(m.name,zone);
+  const charcoal=/Char and spalling \| Hot|Copper burner \| Crazed charcoal/.test(m.name);
   const dressed=/^Glen • (stone|stone_old|trim)($| \|)/.test(m.name);
   const timber=shading.footbridge;
-  const variant = m.name==='Loch · Weathered uprights'?'upright':timber?'bridge.'+timber:dressed?'dress':charcoal?'charcoal':writing?'script':optical?optical:trail?'ruts':field?'peat':fabric?fabric:upland?'moor':court?'paving':overGlass?'dayglass.'+role:art?'picture':leaded?'leaded':vault?'vault':flame?'flame':glass?'glass':windowPane?'window':'pbr';
+  const finish=finishAt(zone,m),porch=porchRole(zone,m);
+  const stack=zone==='I07'&&/^(?:Folio • (?:walnut|bronze)|Range • brass)$/.test(m.name);
+  const course=/^(?:d?C01|d?C05|L17)$/.test(zone)?stoneWidth(m):null;
+  const rubbleStone=/^Clock • (Mixed rubble|Lime with grit)($| \|)/.test(m.name);
+  const flint=m.name.startsWith('Roads · loose slate');
+  const wornStair=m.name.startsWith('Water stair | ');
+  const bay=zone==='L12'&&/^Glen • (wood|table|lead)$/.test(m.name)?m.name.substring(7):null;
+  const variant = bay?'horticulture.'+bay:rubbleStone?'rubble':wornStair?'waterStair':watchPane(m)?'watchPane':flint?'chipStone':m.name==='Loch · Weathered uprights'?'upright':timber?'bridge.'+timber:dressed?'dress':billet?'banked':charcoal?'charcoal':writing?'script':optical?optical:trail?'ruts':field?'peat':fabric?fabric:upland?'moor':court?'paving':overGlass?'dayglass.'+role:art?'picture':leaded?'leaded':vault?'vault':flame?'flame':glass?'glass':windowPane?'window':'pbr';
   const scalar = U(1), bias = U(0);
   const flags = new T.Vector4(Math.max(.07,shading.roughMean||1),shading.orm?1:0,warm?1:0,0);
-  if (m.transparent) { m.forceSinglePass=true; m.depthWrite = glass || windowPane; }
+  if (m.transparent) { m.forceSinglePass=true; m.depthWrite = (glass&&finish!=='.oilShade') || windowPane; }
   if (windowPane) m.opacity=.86;
   if (leaded) {m.transparent=false;m.opacity=1;m.depthWrite=true;}
   if (flame) {m.blending=T.AdditiveBlending;m.depthWrite=false;m.opacity=1;}
@@ -69,7 +91,7 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
      m.transparent=optical!=='fluid';m.opacity=1.;
      if(optical==='reading'||optical==='bottle')m.side=T.FrontSide;
   }
-  m.customProgramCacheKey=()=> 'campus.03.'+variant+(surface?'_receiver':'');
+  m.customProgramCacheKey=()=> 'campus.03.'+variant+finish+porch+(stack?'.stack':'')+(course?'.registered':'')+(surface?'_receiver':'');
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,shared,{ uHeat:U(thermal), uScales:U(flags),uEmitGain:scalar,uEmitFloor:bias });
     if(surface) Object.assign(shader.uniforms,surface);
@@ -174,7 +196,10 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
            skyPt=skyPt*1.69+vec2(13.7,6.5);
         }
         outgoingLight=night*(.877-.052*uTwilight)+glints*vec3(.71,.83,1.)*(.196+.39*uTwilight+2.44*opened);
-        outgoingLight+=vec3(.023,.048,.116)*opened;
+        // Let the intervening cloudbank soften stars to match the lake.
+        float blanket=bankAt(normalize(viewing),cameraPosition);
+        outgoingLight*=1.12-.51*blanket+.17*opened*blanket;
+        outgoingLight+=vec3(.023,.048,.116)*opened+vec3(.021,.031,.052)*blanket;
       `:leaded?`
         vec2 rel=(vCampus.xz-vec2(-57.,-1.54))/vec2(8.31,21.38);
         vec2 axis=abs(rel.x)>abs(rel.y)?vec2(sign(rel.x),0.):vec2(0.,sign(rel.y));
@@ -201,6 +226,9 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
     }
     if(timber)spanTimber(shader,timber);
     if(dressed)seep(shader);
+    if(finish)finishSurface(shader,finish);
+    if(porch)finishPorch(shader,porch);
+    if(rubbleStone)rubble(shader);
     if(writing){
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
           // Ink covers subpixel areas. Recover its optical density separately
@@ -214,6 +242,7 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
           diffuseColor.rgb*=stock.rgb*mix(1.,.255,max(mark,stroke));
       `);
     }
+    if(billet)scorch(shader,billet);
     if(charcoal){
       shader.fragmentShader='uniform highp sampler3D uFlue;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
         // Spalled charcoal: only thin exposed veins retain an orange core.
@@ -231,11 +260,22 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
       `);
     }
     if(optical)glaze(shader,optical);
+    if(stack)library(shader);
+    if(course)register(shader,course);
+    if(bay)citrus(shader,bay);
+    if(watchPane(m))watchGlass(shader);
     if(field)shoreBed(shader,field);
     if(variant==='upright')upright(shader);
     if(field||trail)track(shader,trail);
+    if(flint)chipStone(shader);
+    if(wornStair)steps(shader);
     if(fabric)napShader(shader,fabric==='rug',m);
-    if(court)applyBed(shader);
+    if(court){
+      // The towers share the flagstone library. These paving stones still
+      // receive doorway and window light but do not collect standing rain.
+      if(/^(?:I04|I05|I11|H07)$/.test(zone))shader.uniforms.uPaving=U(-1.);
+      applyBed(shader);
+    }
     if(upland)restoreGlen(shader);
     for (const name of ['color_pars','normal_pars','uv_pars']) {
       for (const side of ['vertex','fragment']) {
@@ -262,6 +302,7 @@ function installStandard(m, shared, em, role, surface=null, field=null) {
       vec3 light=(exp2(9.5*baked.rgb)-1.)*.025;
       incident=mix(vGi,vec4(light,baked.a),ground);
     `);
+    if(!optical&&!glass&&!windowPane&&!overGlass&&!leaded&&!vault&&!flame)placeSun(shader);
   };
   const j=em.byName.get(m.name);
   const rec={scalar,bias,windowPane,role,j,base:1,warm};
@@ -275,23 +316,35 @@ export function approximateDusk(frame) {
 
 export async function createLook(scene, campus, renderer) {
   const hd = new HDRLoader();
-  const sources=campus.manifest.sky;
-  async function read(key) {
-    const t=await hd.loadAsync(campus.url(sources[key]||campus.manifest.reflections[key]||'sky/'+key+'.hdr'));
-    t.wrapS=T.RepeatWrapping;
-    t.magFilter=T.LinearFilter; t.minFilter=T.LinearMipMapLinearFilter;
-    t.generateMipmaps=true;
-    t.mapping=T.EquirectangularReflectionMapping;
-    t.needsUpdate=true;
-    return t;
+  const stage=(t,stop)=>transfer(renderer,t,stop);
+  const lights=createSkylights(campus,T,hd,{stage,compact:streaming,dusk:streaming?.46:null});
+  const read=lights.read,fields=createFields({stage});
+  // Convolve the environment before the first surface uses it. Building a
+  // PMREM from inside setProgram() on a doorway crossing nests a render pass
+  // while the parent material's sampler unit allocator is already active.
+  const filtered=new Map();
+  const baker=renderer?new T.PMREMGenerator(renderer):null;
+  function environment(original){
+    const image=lights.resolve(original);
+    if(!baker||image.mapping===T.CubeUVReflectionMapping)return image;
+    if(!filtered.has(image)){
+       const target=baker.fromEquirectangular(image);
+       filtered.set(image,target);
+       const clear=()=>{
+         image.removeEventListener('dispose',clear);
+         target.dispose();filtered.delete(image);
+       };
+       image.addEventListener('dispose',clear);
+    }
+    return filtered.get(image).texture;
   }
-  const [west,dusk,vault,em,rain,glen,early,late]=await Promise.all([read('west'),read('dusk'),read('vault'),campus.data('emission'),exposure(campus),lanternLight(),read('west-radiance'),read('dusk-radiance')]);
+  const [sunset,west,dusk,vault,em,rain,glen,early,late,portico]=await Promise.all([lastLight(campus,renderer,streaming),read('west'),read('dusk'),read('vault'),campus.data('emission'),exposure(campus,fields),fields.lantern(lanternLight),read('west-radiance'),read('dusk-radiance'),porchLight(campus)]);
   em.f=await campus.floats('data/'+em.path);
   em.byName=new Map(em.curves.map((n,j)=>[n,j]));
   const art=await campus.data('artwork');
-  const artwork=await new T.TextureLoader().loadAsync(campus.url(art.file));
+  const artwork=await new T.TextureLoader().loadAsync(campus.url(streaming?'stream/motion/artwork.webp':art.file));
   artwork.flipY=false;artwork.anisotropy=8;artwork.needsUpdate=true;
-  const uniforms={uFlue:U(await embers()),...glen,...rain,...candleUniforms(),uArtwork:U(artwork),uWest:U(west),uDuskSky:U(dusk),uVault:U(vault),uVespers:U(1.e5),uTime:U(0),uTwilight:U(.28),uTemp:U(1),uLuminance:U(1),uOpenAir:U(1) };
+  const uniforms={uPortico:U(portico),uCitrus:U(null),...sunset.values,uFlue:await fields.uniform('fire',embers),...glen,...rain,...candleUniforms(),uArtwork:U(artwork),uWest:U(west),uDuskSky:U(dusk),uVault:U(vault),uVespers:U(1.e5),uTime:U(0),uWeather:U(0),uTwilight:U(.28),uTemp:U(1),uLuminance:U(1),uOpenAir:U(1) };
   const sky=new T.Mesh(new T.BoxGeometry(2,2,2),new T.ShaderMaterial({
     name:'Weather / measured sky',uniforms,side:T.BackSide,depthWrite:false,depthTest:true,
     vertexShader:`varying vec3 vDir;
@@ -308,7 +361,7 @@ export async function createLook(scene, campus, renderer) {
   const previousSky=scene.environment, previousGain=scene.environmentIntensity;
   const lightGroup=new T.Group();
   const key=new T.DirectionalLight(rgb(.948,.668,.426),.175);
-  key.position.set(-.444,.31,-.878);
+  key.position.copy(sunset.position);
   const rim=new T.DirectionalLight(rgb(.491,.688,1.),.12);
   rim.position.set(.82,.59,.26);
   const fill=new T.HemisphereLight(rgb(.582,.706,1.),rgb(.41,.283,.197),.08);
@@ -319,11 +372,11 @@ export async function createLook(scene, campus, renderer) {
   const patches=await campus.data('receivers');
   const optics=glasswork(renderer,uniforms);
   const shore=await foreshore(scene,uniforms);
-  const map=new Map(), water=await reservoir(scene,renderer,uniforms,SKY,campus),fountain=well(scene,uniforms,SKY,optics);
+  const map=new Map(), water=await reservoir(scene,renderer,uniforms,SKY,campus,fields),fountain=well(scene,uniforms,SKY,optics);
   let gain=1, day=null, outdoors=1, room=null;
   const probes=new Map();
-  function added(e) {
-    const z=e.zone;
+  const prepared=new WeakMap();
+  function coat(z){
     const recs=[], extra=[];
     const field=z.id==='L01'?strata(z.materials):null;
     for (const m of z.materials) {
@@ -332,7 +385,7 @@ export async function createLook(scene, campus, renderer) {
       if((z.id==='C06'||z.id==='dC06')&&m.name==='Glen • iron')m.userData.footbridge='spikes';
       if(/Covered bridge \| horn|C • Lantern • (amber|cloudy)/.test(m.name))m.userData.footbridge='lamp';
       if (role==='water'||role==='volume')continue;
-      recs.push(installStandard(m,uniforms,em,role,null,(m===field?.crag||m===field?.soil)?field:null));
+      recs.push(installStandard(m,uniforms,em,role,null,(m===field?.crag||m===field?.soil)?field:null,z.id));
     }
     z.group.traverse(o=>{
       if(!o.isMesh)return;
@@ -364,7 +417,21 @@ export async function createLook(scene, campus, renderer) {
       }
       if(type==='water'){const v=o.visible;o.visible=false;extra.push(()=>o.visible=v);}
     });
-    map.set(z.id,{recs,extra,patches:[]});
+    return {recs,extra,patches:[]};
+  }
+  // Prepare a replacement while the camera can still see its predecessor.
+  function dress(z){
+    if(!prepared.has(z))prepared.set(z,coat(z));
+  }
+  function forget(z){
+    const q=prepared.get(z);
+    if(q)for(const fn of q.extra)fn();
+    prepared.delete(z);
+  }
+  function added(e) {
+    const z=e.zone;
+    map.set(z.id,prepared.get(z)??coat(z));
+    prepared.delete(z);
     animate(campus.frame);
   }
   async function setPatches() {
@@ -374,9 +441,11 @@ export async function createLook(scene, campus, renderer) {
       if(!object||!rec||rec.patches.includes(desc.uid))continue;
       rec.patches.push(desc.uid);
       jobs.push((async()=>{
-        const t=await new T.TextureLoader().loadAsync(campus.url(desc.file));
-        if (campus.get(desc.uid)!==object) {t.dispose();return;}
+        const [t,shadow]=await Promise.all([campus.maps.full(campus.url(desc.file)),desc.uid==='M1909'?study():null]);
+        const valid=()=>campus.get(desc.uid)===object;
+        if (!valid()) {t.dispose();t.image?.close?.();return;}
         t.flipY=false;t.anisotropy=8;t.needsUpdate=true;
+        campus.rehearsal?.accept(t,valid);
         const [xmin,xmax,zmin,zmax,low,high]=desc.bounds;
         const s={uPatch:U(t),uWall:U(desc.axis==='x'?1:0),uFootprint:U(new T.Vector4(xmin,zmin,1/(xmax-xmin),1/(zmax-zmin))),uHeight:U(new T.Vector2(low,high))};
         const override=[];
@@ -384,10 +453,11 @@ export async function createLook(scene, campus, renderer) {
           if(!o.isMesh || o.material.userData.surface!=='solid')return;
           const original=o.material,m=original.clone();
           rec.recs.push(installStandard(m,uniforms,em,m.userData.surface,s));
+          if(shadow&&m.name==='Range • table')distillery(m,shadow);
           override.push([o,original,m]);
           o.material=m;
         });
-        rec.extra.push(()=>{for(const [o,prior,m]of override){o.material=prior;m.dispose();}t.dispose();});
+        rec.extra.push(()=>{for(const [o,prior,m]of override){o.material=prior;m.dispose();}t.dispose();t.image?.close?.();});
       })());
     }
     await Promise.all(jobs);
@@ -399,11 +469,12 @@ export async function createLook(scene, campus, renderer) {
   }
   function animate(frame) {
     const t=day??approximateDusk(frame);
+    sunset.update(outdoors,t);
     uniforms.uTwilight.value=t;
     uniforms.uTime.value=frame/24;
     uniforms.uOpenAir.value=outdoors;
     uniforms.uLuminance.value=gain;
-    scene.environment=room || (outdoors && t<.74 ? early : late);
+    scene.environment=environment(room || (outdoors && t<.74 ? early : late));
     scene.environmentIntensity=room?1.05:outdoors ? (.147-.07*t) : .075;
     key.intensity=outdoors?.31*(1-t)+.018:.007;
     rim.intensity=outdoors?.187*(1-.42*t):.014;
@@ -422,15 +493,38 @@ export async function createLook(scene, campus, renderer) {
   for(const zone of campus.zones.values())added({zone});
   animate(campus.frame);
   const lightRig=await loadLights(campus);
+  libraryLight(lightRig);
   const nearest=localLighting(lightRig,points);
   function update(camera,time,force) {
     uniforms.uTime.value=time;
+    uniforms.uWeather.value=time;
     nearest(camera,campus.frame);
   }
   const mist=new Mist(campus,uniforms);
-  return {uniforms,water,fountain,sky,points,lightRig,update,mist,optics,
+  return {uniforms,water,fountain,sky,points,lightRig,update,mist,optics,dress,forget,
+    async upgradeArt(){
+      if(!streaming||uniforms.uArtwork.value!==artwork)return;
+      const t=await new T.TextureLoader().loadAsync(campus.url(art.file));
+      t.flipY=false;t.anisotropy=8;t.needsUpdate=true;
+      if(campus.closed||uniforms.uArtwork.value!==artwork){t.dispose();return}
+      uniforms.uArtwork.value=t;artwork.dispose();
+    },
+    async upgradeSky(key){
+      const changed=await lights.upgrade(key,uniforms,scene);
+      if(changed)animate(campus.frame);
+      return changed;
+    },
+    async prepareRoom(name){
+      if(!campus.manifest.reflections[name])return;
+      const globe=await read(name);
+      probes.set(name,globe);
+      environment(globe);
+    },
+    upgradeField:fields.upgrade,upgradeSun:sunset.promote,
     async setRoom(name) {
-      await setPatches();
+      const patching=setPatches();
+      if(streaming)patching.catch(e=>console.warn('Direct lighting remains active',e));
+      else await patching;
       if (campus.manifest.reflections[name]) {
         if (!probes.has(name)) {
           const globe=await read(name);
@@ -450,11 +544,11 @@ export async function createLook(scene, campus, renderer) {
       for(const zone of campus.zones.values())for(const m of zone.materials){
         delete m.onBeforeCompile;delete m.customProgramCacheKey;m.needsUpdate=true;
       }
-      uniforms.uFlue.value.dispose();mist.dispose();optics.dispose();shore.dispose();artwork.dispose();water.dispose();sky.removeFromParent();sky.geometry.dispose();sky.material.dispose();lightGroup.removeFromParent();
+      uniforms.uFlue.value.dispose();mist.dispose();optics.dispose();shore.dispose();uniforms.uArtwork.value.dispose();water.dispose();sky.removeFromParent();sky.geometry.dispose();sky.material.dispose();lightGroup.removeFromParent();
       scene.environment=previousSky;scene.environmentIntensity=previousGain;
-      rain.uCourt.value.dispose();rain.uGrain.value.dispose();
-      for(const {value:t}of [rain.uVerge,rain.uGrit,rain.uGritN,rain.uContact]){t.dispose();t.image?.close?.();}
-      west.dispose();dusk.dispose();early.dispose();late.dispose();vault.dispose();for(const t of probes.values())t.dispose();probes.clear();
+      portico.dispose();rain.uCourt.value.dispose();rain.uGrain.value.dispose();uniforms.uCitrus.value?.dispose();
+      for(const {value:t}of [rain.uVerge,rain.uGrit,rain.uGritN,rain.uContact,rain.uGravel]){t.dispose();t.image?.close?.();}
+      sunset.dispose();fields.dispose();lights.dispose();probes.clear();baker?.dispose();
     }
   };
 }

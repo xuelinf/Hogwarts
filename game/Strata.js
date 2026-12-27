@@ -1,3 +1,5 @@
+import {westScarp} from './WestScarp.js';
+import {bridgefoot} from './Bridgefoot.js';
 // The three strata of the hill share a dense measured ENU triangulation.
 // Do not repeat the hard material boundary where peat gives way to rock.
 export function strata(mats){
@@ -61,6 +63,8 @@ const patch=`
   roughnessFactor=clamp(.731+.137*duff-.247*damp+.173*weather+ash*.126,.376,.967);
   vec3 rn=mix(rocks*2.27,mulch*2.46,duff);
   rn.xy+=(gravel.ba-.5)*.198;
+  ${westScarp}
+  ${bridgefoot}
   vec3 bankN=normalize(sourceN+rn-sourceN*dot(rn,sourceN));
   normal=normalize(mat3(viewMatrix)*vec3(bankN.x,bankN.z,-bankN.y));
 `;
@@ -74,6 +78,7 @@ export function shoreBed(s,field){
 
 export {upright} from './Upright.js';
 
+import {bedUniform,wheelTracks} from './Cartway.js';
 import {contactGLSL} from './Contact.js';
 const ruts=`
   vec2 district=vec2(vCampus.x,-vCampus.z);
@@ -81,73 +86,18 @@ const ruts=`
   vec4 oldWay=texture2D(uVerge,atRoad);
   float halo=smoothstep(.086,.387,oldWay.r);
   vec2 bend=vec2(.775*district.x-.632*district.y,.632*district.x+.775*district.y);
-  vec2 rutUv=district*.647+vec2(.221,.117)*vCampus.y;
   vec2 shingle=bend*.348;
-  vec2 flag=vec2(-bend.y,bend.x)*.997;
   vec2 sand=district*.276;
   vec2 chip=bend*1.21;
   vec2 rq=dFdx(district),rt=dFdy(district);
   vec2 bq=dFdx(bend),bt=dFdy(bend);
-  vec2 uq=dFdx(rutUv),ut=dFdy(rutUv);
-  if(halo>.0001){
-      vec4 pattern=textureGrad(uGrain,sand,rq*.276,rt*.276);
-      vec4 grit=textureGrad(uGrain,chip,bq*1.21,bt*1.21);
-      float pebbles=.24+.55*smoothstep(.241,.766,pattern.g);
-      vec3 gravelA=textureGrad(uGrit,shingle,bq*.348,bt*.348).rgb;
-      vec3 gravelB=textureGrad(uGrit,flag,vec2(-bq.y,bq.x),vec2(-bt.y,bt.x)).rgb;
-      vec2 bumpA=textureGrad(uGritN,shingle,bq*.348,bt*.348).rg-.5;
-      vec2 bumpB=textureGrad(uGritN,flag,vec2(-bq.y,bq.x),vec2(-bt.y,bt.x)).rg-.5;
-      vec3 leaves=textureGrad(uLitter,rutUv,uq,ut).rgb;
-      vec2 slopeM=textureGrad(uLitterN,rutUv,uq,ut).rg-.5;
-      float rub=oldWay.x+.224*(pattern.g-.5)+.151*(grit.r-.5);
-      float line=1.-smoothstep(.038,.229,abs(rub-.73));
-      float stain=clamp(.65*pattern.r+.35*grit.g,.0,1.);
-      float edge=smoothstep(.377,.721,rub+.056*line);
-      float roll=clamp(.43*line+.26*edge+.55*stain,.0,1.);
-      float pools=smoothstep(.499,.858,stain+.117*line);
-      vec3 dirt=leaves*vec3(.688,.724,1.12)*(.894+.357*grit.g);
-      vec3 loose=mix(gravelA,gravelB,pebbles)*vec3(.482,.537,.621);
-      vec3 muck=mix(dirt,loose,clamp(.69*edge+.34*line+.179*pattern.g,.018,.89));
-      muck*=.922+.489*(pattern.g-.5)-.281*pools;
-      // The forestry carts track in pairs. Retain a washed-out gravel crown
-      // and a kink in the wheel beds approaching the stones after the bridge.
-      float halt=smoothstep(165.1,167.67,-district.x)*(1.-smoothstep(175.4,187.7,-district.x));
-      halt*=1.-smoothstep(1.98,2.21,abs(district.y-64.));
-      float side=district.y-64.+.121*sin(district.x*.438)+.146*(pattern.g-.47);
-      float wear=abs(side)-(.724+.118*(pattern.b-.495));
-      float rut=(1.-smoothstep(.037,.256,abs(wear)+.074*(grit.r-.57)))*halt;
-      float bank=halt*smoothstep(1.08,1.84,abs(side)+.28*(pattern.b-.5));
-      muck*=1.-rut*(.398-.537*(pattern.g-.5))-.49*bank;
-      muck*=mix(vec3(1.),vec3(1.07,.98,.746),bank+.85*rut);
-      // Two ruts cut into the old straight before the north drive bends.
-      // A few peat lenses cross the bed. Keep the gravel where water pools.
-      float north=smoothstep(76.45,81.,district.y)*(1.-smoothstep(108.,117.,district.y))*(1.-smoothstep(2.51,4.34,abs(district.x-80.)));
-      float offset=district.x-80.-.214*sin(.294*district.y+1.9)-.129*sin(.75*district.y)-max(0.,district.y-104.)*.311;
-      float shelf=abs(offset+.087*(grit.r-.5)+.226*(pattern.r-.438));
-      float lane=north*(1.-smoothstep(.078,.381,abs(shelf-.804)+.153*(grit.r-.49)));
-      float silt=smoothstep(.446,.709,pattern.g*.59+grit.r*.24+pattern.r*.17);
-      float rib=north*(1.-smoothstep(.143,.609,shelf))*(.43+.57*silt);
-      float loss=north*smoothstep(1.09,1.68,shelf+.46*pattern.b);
-      vec3 peatTrace=dirt*vec3(.972,1.013,.617)*(.68+1.31*grit.g);
-      float coarse=clamp(.23+(gravelA.g-.15)*1.72+(gravelB.g-.18)*.87,.116,1.12);
-      muck=mix(muck,mix(peatTrace*1.09,loose*vec3(1.17,1.,.872),coarse),
-               clamp(rib+.794*loss+.65*north*silt,.0,.933));
-      muck*=1.+north*(.91*(grit.g-.45)+.32*(pattern.b-.42))-.35*lane;
-      muck+=north*smoothstep(.419,.753,gravelA.r+.21*grit.r)*vec3(.064,.041,.022);
-      pools=clamp(pools+.372*rut+lane*(.276+.156*silt),0.,1.);
-      diffuseColor.rgb=mix(diffuseColor.rgb,muck,halo);
-      vec2 gravelN=mix(bumpA,vec2(bumpB.y,-bumpB.x),pebbles);
-      vec2 prisms=vec2(.775*gravelN.x+.632*gravelN.y,.775*gravelN.y-.632*gravelN.x);
-      vec2 slopes=mix(slopeM,prisms,roll)*(2.23+.61*north);
-      normal=normalize(mix(normal,normalize(nonPerturbedNormal+mat3(viewMatrix)*vec3(slopes.x,.0,-slopes.y)),halo));
-      roughnessFactor=mix(roughnessFactor,clamp(.798-.263*pools-.073*line+.173*(grit.g-.5),.422,.924),halo);
-  }
+  ${wheelTracks}
   float footprint=trailContact(district);
   diffuseColor.rgb*=footprint;
 `;
 export function track(s,trail){
   const same=trail?'uniform sampler2D uGrain;\n#define uLitter map\n#define uLitterN normalMap\n':'';
-  s.fragmentShader=contactGLSL+'uniform sampler2D uGrit,uGritN,uVerge;\n'+same+s.fragmentShader
+  s.fragmentShader=contactGLSL+bedUniform+'uniform sampler2D uGrit,uGritN,uVerge;\n'+same+s.fragmentShader
      .replace('#include <emissivemap_fragment>',ruts+'\n#include <emissivemap_fragment>')
      .replace('vec4 incident=vGi;',`
         vec4 incident=vGi;
@@ -155,6 +105,27 @@ export function track(s,trail){
         float contact=clamp(vGi.a+.52,.64,1.);
         float edgeSky=.049*(1.-smoothstep(68.,127.,abs(district.y-68.)))*smoothstep(145.,172.,-district.x);
         incident.rgb=mix(vGi.rgb,roadside*contact,halo)+edgeSky*vec3(.879,.982,1.192)*(.4+.6*contact);
-        incident.a=mix(vGi.a,contact*.936,halo)*sqrt(footprint);
+        incident.a=mix(vGi.a,contact*.936,halo);
+        // The wagon stands at the west end of the wooden bridge. The
+        // original trail remains continuous in R. A spare region in GBA
+        // carries receiver occlusion, lamp irradiance and a visibility cone.
+        vec2 lane=district-vec2(-177.,62.25);
+        if(all(lessThan(abs(lane-vec2(3.)),vec2(3.)))){
+            vec2 span=vec2(64.)/vec2(3200.,1792.);
+            vec2 index=(vec2(32.,1376.)+64.*lane)/vec2(3200.,1792.);
+            vec3 transfer=textureGrad(uVerge,index,rq*span,rt*span).gba;
+            float shade=1.-transfer.r*.866;
+            incident.rgb*=shade;
+            incident.a*=shade;
+            vec3 offset=vec3(-173.39165,47.18008,-65.16817)-vCampus;
+            vec3 towards=mat3(viewMatrix)*normalize(offset);
+            vec3 halfDir=normalize(towards+normalize(vViewPosition));
+            float exponent=mix(138.,18.,smoothstep(.102,.69,roughnessFactor));
+            float gloss=pow(max(0.,dot(halfDir,normal)),exponent);
+            vec3 flame=vec3(1.,.513,.166)*(1.+.037*wavering);
+            incident.rgb+=flame*(1.83*transfer.g*transfer.g);
+            float lobe=transfer.b*gloss*(.0047*exponent)/(1.11+dot(offset,offset));
+            reflectedLight.directSpecular+=flame*lobe;
+        }
      `);
 }

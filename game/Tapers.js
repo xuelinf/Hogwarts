@@ -54,9 +54,10 @@ export function bindTapers(c,z,deck){
     if(!z.group.visible)return;
     const k=Math.floor(frame)-1,f=frame-k-1,step=k<frames-1?12:0;
     let elapsed=c.vespersElapsed??1e4;
+    if(deck.apply)deck.apply(values,frame);
     for(let j=0;j<count;j++){
       const p=(j*frames+k)*12;
-      for(let a=0;a<12;a++)values[j*12+a]=b[p+a]+(b[p+step+a]-b[p+a])*f;
+      if(!deck.apply)for(let a=0;a<12;a++)values[j*12+a]=b[p+a]+(b[p+step+a]-b[p+a])*f;
       if(elapsed<16.61){
         // Apply the same vertical displacement to separate wax/flame pairs.
         const z=values[j*12+2],x=values[j*12]+57.;

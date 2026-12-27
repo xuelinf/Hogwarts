@@ -12,7 +12,8 @@ export let gpuPack=!edition;
 export const remote=assetRoot.origin!==website.origin;
 export const requestedDelivery=delivery;
 const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(website.hostname);
-export const streaming=delivery==='stream'||(delivery==='auto'&&(!local||remote));
+const requested=typeof location==='object'?new URL(location.href).searchParams.get('delivery'):null;
+export const streaming= requested==='stream'||(requested!=='local'&&(delivery==='stream'||(delivery==='auto'&&(!local||remote))));
 const setup='请按部署说明校验资源，再重新载入。';
 export class AssetError extends Error{
   constructor(message,hint=setup){super(message);this.name='AssetError';this.hint=hint}

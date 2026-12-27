@@ -9,17 +9,44 @@ async function get(p){
  return r;
 }
 async function laminate(size){
- const {layers,tones}=await (await get('craft/grain.json')).json();
+ const {layers,tones}=await (await get(size===512?'stream/grain/index.json':'craft/grain.json')).json();
+ // These specimens sit beside both atlas resolutions. Keep their original
+ // pixels until the worker builds the selected GPU tier. The ivy has real alpha.
+ if(layers.length!==44)throw Error('Unexpected carpentry atlas');
+ layers.push(['craft/freestone.png'],['craft/quarterOak.png'],['craft/ivies.png'],['craft/autumn.png'],['craft/botany.png'],['craft/heath.png'],['craft/monstera.png'],['craft/betula.png'],['craft/hessian.png'],['craft/foliose.png'],['craft/ticking.png'],['craft/spurs.png']);
  const canvas=new OffscreenCanvas(size,size);
- const ctx=canvas.getContext('2d',{willReadFrequently:true,alpha:false});
+ const ctx=canvas.getContext('2d',{willReadFrequently:true,alpha:true});
  const small=512;
  const surface=new Uint8Array(size*size*4*layers.length),relief=new Uint8Array(small**2*4*10);
- const jobs=layers.flatMap((paths,i)=>paths.map((path,j)=>[i,j,path]));
+ let hasTips=true;
+ const tucked=size===512&&layers.length===56;
+ let jobs=layers.flatMap((paths,i)=>paths.map((path,j)=>[i,j,path]));
+ // Identical RGBA bytes from the brush pack's 512-pixel worker pass.
+ // The higher tier always uses the original lossless sources.
+ if(tucked){
+    const url='stream/grain/specimens.bin';
+    try{
+      const packed=await get(url);
+      const raw=await new Response(packed.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+      const last=44+raw.byteLength/(size*size*4);
+      if(last!==layers.length&&last!==54&&last!==55)throw Error('Painted layers truncated');
+      surface.set(new Uint8Array(raw),44*size*size*4);
+      jobs=jobs.filter(([i])=>i<44||i>=last);
+    }catch(e){console.warn('Reading original foliage and stone',e)}
+ }
  const read=async()=>{
    while(jobs.length){
     const [i,j,path]=jobs.shift(),s=j===0?size:small;
-    const im=await createImageBitmap(await (await get(path)).blob(),{resizeWidth:s,resizeHeight:s,resizeQuality:'high',imageOrientation:'flipY'});
-    ctx.drawImage(im,0,0,s,s);im.close();
+    let im;
+    try{
+      im=await createImageBitmap(await (await get(path)).blob(),{resizeWidth:s,resizeHeight:s,resizeQuality:'high',imageOrientation:'flipY'});
+    }catch(err){
+      if(i===55){hasTips=false;console.warn('Twig sheet unavailable, retaining the mesh cutouts',err);continue}
+      if(i!==54)throw err;
+      console.warn('Fine linen unavailable, using the original weave',err);
+      continue;
+    }
+    ctx.globalCompositeOperation='copy';ctx.drawImage(im,0,0,s,s);im.close();
     const a=ctx.getImageData(0,0,s,s).data;
     if(j===0){
      // Convert greyscale modulation to a neutral multiplier so the same timber
@@ -50,10 +77,17 @@ async function laminate(size){
    }
  };
  await Promise.all(Array.from({length:3},read));
- return [{surface,relief,size,small,count:layers.length},[surface.buffer,relief.buffer]];
+ return [{surface:hasTips?surface:surface.subarray(0,55*size*size*4),relief,size,small,count:hasTips?layers.length:55},[surface.buffer,relief.buffer]];
 }
 async function unpack(key){
- const bin=await (await get('craft/rooms/'+encodeURIComponent(key)+'.hall')).arrayBuffer();
+ let bin=await (await get('craft/rooms/'+encodeURIComponent(key)+'.hall')).arrayBuffer();
+ const fmt=new DataView(bin);
+ if(fmt.getUint32(0,true)===0x5a4c4148){
+    const raw=fmt.getUint32(4,true);
+    const pipe=new Blob([new Uint8Array(bin,8)]).stream().pipeThrough(new DecompressionStream('deflate'));
+    bin=await new Response(pipe).arrayBuffer();
+    if(bin.byteLength!==raw)throw Error('Room length '+key);
+ }
  const len=new DataView(bin).getUint32(0,true);
  const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,4,len)));
  const src=([index,n])=>new Uint8Array(bin,index+len+4,n);

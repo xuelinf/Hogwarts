@@ -27,15 +27,23 @@ export class Masonry{
       this.api=api;this.checkBox=api.box;this.checkBall=api.ball;this.near=0;
     }catch(e){console.warn('Occlusion disabled',e.message);this.error=e.message}
   }
-  prepare(camera,matrix,raw){
+  prepare(camera,matrix,raw,enclosed=false){
     const p=camera.position;
-    const present=this.enabled&&this.api&&!raw&&camera.isPerspectiveCamera&&camera.near<.12&&camera.projectionMatrix.elements[6]===0;
+    const adapt=this.local!==false&&this.testDistance==null;
+    const present=this.enabled&&this.api&&!raw&&!(adapt&&enclosed)&&camera.isPerspectiveCamera&&camera.near<.12&&camera.projectionMatrix.elements[6]===0;
     const near=present&&((p.y>46&&p.x>-104&&p.x<144&&p.z<69&&p.z> -104)
         ||(p.x<-230&&p.z<14&&p.z> -133)||(p.x<290&&p.z< -188)||(p.z>52&&p.x<-58&&p.x> -114&&p.y<24));
     this.touched=this.culled=this.raster=0;
     this.active=!!near;if(!near)return null;
     const e=matrix.elements,b=this.table;
-    const r=p.y>57?16:p.y<30?53:p.x>43?78:43;
+    // From the glasshouses a view to the west crosses two whole ranges
+    // before the woodland. Test the far shell only in that direction.
+    const west=camera.matrixWorld.elements[8];
+    const garden=p.x>83&&p.z>-70&&p.z<68&&p.y>46&&p.y<57&&west>.59;
+    // At the double door the near jamb and side walls do nearly all
+    // the work. A shorter list of blockers can only reveal more meshes.
+    const porch=adapt&&p.y>52.7&&p.y<60.5&&p.x> -65.7&&p.x< -48.3&&p.z>11.4&&p.z<32.3;
+    const r=this.testDistance??(porch?13.2:garden?167:p.y>57?16:p.y<30?53:p.x>43?78:43);
     let changed=r!==this.near;
     for(let j=0;j<16;j++)if(b[j]!==Math.fround(e[j])){changed=true;break}
     if(changed){

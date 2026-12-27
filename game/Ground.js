@@ -1,16 +1,25 @@
-import {asset} from './Resources.js';
+import {asset,streaming} from './Resources.js';
+import {restoreLand} from './WalkSheet.js';
 // Positions in metres. Y is up. A surface address includes its floor, even under an overpass.
 export const navUrl=name=>asset('navigation/'+name);
 export async function unpack(name){
-  const response=await fetch(navUrl(name+'.deflate'));
+  const response=await fetch(streaming&&name==='survey'?asset('stream/walk/survey.deflate'):navUrl(name+'.deflate'));
   if(!response.ok)throw Error('Navigation '+name+': '+response.status);
   if(!('DecompressionStream' in globalThis))throw Error('请换用新版 Chrome 打开本机网址');
   return new Response(response.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 }
 export class Ground {
-  static async open(){
-    const [cfg,bin]=await Promise.all([fetch(navUrl('info.json')).then(r=>r.json()),unpack('land')]);
-    return new Ground(cfg,bin);
+  static async open(sheet=null){
+    const [cfg,blob]=sheet?[sheet.cfg,sheet.blob]:await Promise.all([
+       fetch(navUrl('info.json')).then(r=>r.json()),
+       fetch(streaming?asset('stream/walk/land.deflate'):navUrl('land.deflate')).then(r=>{if(!r.ok)throw Error('缺少行走地面 '+r.status);return r.blob()})]);
+    if(!('DecompressionStream' in globalThis))throw Error('请换用支持 WebGL 2 和流式解压的新版浏览器');
+    const bin=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+    const g=new Ground(cfg,restoreLand(cfg,bin));
+    // Blob bytes are immutable, so workers can share them without another
+    // network request or a blocking copy of the expanded height field.
+    if(!sheet)g.source={cfg,blob};
+    return g;
   }
   constructor(cfg,buf){
     Object.assign(this,cfg);
@@ -24,6 +33,27 @@ export class Ground {
     }
     const ext=this.extra=new Uint32Array(buf,this.size*2);
     for(let i=ext.length-2;i>=0;i-=2)this.alt.set(ext[i],i);
+    // C11 is a cloth group except for the four solid banner plinths (M0089).
+    // Their 0.87 by 0.90 m footprints are cut out on the court level only.
+    const margin=this.radius+this.cell*Math.SQRT1_2;
+    for(const [x,z,c,s] of [
+      [-61.66086,27.98128,0.99244,-0.12269],
+      [-52.3461,27.98388,0.97719,-0.21237],
+      [-32.94932,28.44477,0.91309,-0.40776],
+      [-21.24458,28.45874,0.83094,-0.55636]
+    ]){
+      const start=this.index(x,z);
+      if(start<0)continue;
+      for(let j=-10;j<=10;j++)for(let i=-10;i<=10;i++){
+        const k=start+i+j*w,y=f[k]/this.units;
+        if(y<53.65||y>54.28||this.alt.has(k))continue;
+        const dx=this.left+(k%w+.5)*this.cell-x;
+        const dz=this.near+(Math.floor(k/w)+.5)*this.cell-z;
+        const u=Math.max(0,Math.abs(c*dx+s*dz)-.435);
+        const v=Math.max(0,Math.abs(c*dz-s*dx)-.45);
+        if(u*u+v*v<margin*margin)f[k]=0;
+      }
+    }
   }
   index(x,z){
     const i=Math.floor((x-this.left)*this.scale+1e-8),j=Math.floor((z-this.near)*this.scale+1e-8);
@@ -57,15 +87,17 @@ export class Ground {
       const dz=this.near+(j+.5)*s-z;
       for(let k=Math.max(0,cx-a);k<=Math.min(this.width-1,cx+a);k++){
         const i=k+j*this.width;
-        if(!this.low[i])continue;
+        if(!this.low[i]&&!this.junction?.columns.has(i))continue;
         const dx=this.left+(k+.5)*s-x,d=dx*dx+dz*dz;
         if(d>r*r||d>cost)continue;
         const choose=(h,id)=>{
           const dy=Math.abs(h/this.units-y);
           const distance=d+dy*dy*(vertical>=100?.00022:1);
-          if(dy<=vertical&&distance<cost){closest=id;cost=distance}
+          if(dy<=vertical&&distance<cost&&(!this.junction||this.junction.permits(id))){closest=id;cost=distance}
         };
-        choose(this.low[i],i);
+        if(this.low[i])choose(this.low[i],i);
+        const links=this.junction?.columns.get(i);
+        if(links)for(const r of links)choose(r.h,r.id);
         const e=this.extra;
         for(let n=this.alt.get(i),l=1;e[n]===i;n+=2,l++)choose(e[n+1],i+l*this.size);
       }

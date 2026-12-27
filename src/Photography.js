@@ -1,5 +1,6 @@
 /** Linear HDR pipeline. Camera-space contact shading supplements baked visibility on moving details. */
 import * as T from 'three';
+import {Temporal,integration} from '../game/Temporal.js';
 import {sheen} from '../game/Equinox.js';
 import {mistResolve} from './Mist.js';
 
@@ -77,6 +78,27 @@ const occlusion=reconstruct+`
     gl_FragColor=vec4(amb,0.,0.,1.);
  }
 `;
+const colourGrade=`
+    #include <tonemapping_fragment>
+    vec3 col=gl_FragColor.rgb;
+    float lum=dot(col,vec3(.2126,.7152,.0722));
+    col=mix(vec3(lum),col,saturation);
+    col=.18*pow(max(col/.18,vec3(.00001)),vec3(contrast));
+    gl_FragColor=vec4(clamp(col,0.,1.),1.);
+    #include <colorspace_fragment>
+    #include <dithering_fragment>
+`;
+const display=`
+ varying vec2 vUv;
+ #include <common>
+ #include <dithering_pars_fragment>
+ uniform sampler2D image;
+ uniform float saturation,contrast;
+ void main(){
+    gl_FragColor=vec4(texture2D(image,vUv).rgb,1.);
+    ${colourGrade}
+ }
+`;
 const finish=reconstruct+mistResolve+`
  #include <common>
  #include <dithering_pars_fragment>
@@ -87,7 +109,8 @@ const finish=reconstruct+mistResolve+`
  uniform float halation,contrast,saturation,corner;
  uniform vec3 balance;
  uniform float focus,aperture,sensor;
- uniform bool lens;
+ uniform bool lens,linearPass;
+ ${integration}
  ${sheen}
  float normBlur(vec2 tc) {
     float d=distAt(tc);
@@ -126,29 +149,27 @@ const finish=reconstruct+mistResolve+`
  }
  void main(){
     vec2 v=vUv;
-    vec3 c=lens?sampleLens(v):texture2D(image,v).rgb;
+    vec4 scene=texture2D(image,v);
+    vec3 c=lens?sampleLens(v):scene.rgb;
     float d=distAt(v);
     float occ=d<720.?softAO(v,d):1.;
     if(wetStrength>.01&&d<61.){
-       float wet=1.-texture2D(image,v).a;
+       float wet=1.-scene.a;
        if(wet>.016)c=glancing(c,v,d,min(wet,.945));
     }
     c=max(c,vec3(0.));
     c*=mix(occ,1.,smoothstep(.14,.72,max(c.r,max(c.g,c.b))));
     vec3 glow=texture2D(m0,v).rgb*.14+texture2D(m1,v).rgb*.20+texture2D(m2,v).rgb*.28+texture2D(m3,v).rgb*.264+texture2D(m4,v).rgb*.116;
-    if(useMist){vec4 mist=scatterAt(v,d);c=c*(1.-mist.a)+mist.rgb;}
+    if(useMist){vec4 mist=scatterAt(v,d,scene.a-1.);c=c*(1.-mist.a)+mist.rgb;}
     c+=glow*halation;
     float falloff=dot(v-.5,v-.5);
     c*=balance*max(.61,1.-corner*falloff*falloff);
     gl_FragColor=vec4(c,1.);
-    #include <tonemapping_fragment>
-    vec3 col=gl_FragColor.rgb;
-    float lum=dot(col,vec3(.2126,.7152,.0722));
-    col=mix(vec3(lum),col,saturation);
-    col=.18*pow(max(col/.18,vec3(.00001)),vec3(contrast));
-    gl_FragColor=vec4(clamp(col,0.,1.),1.);
-    #include <colorspace_fragment>
-    #include <dithering_fragment>
+    if(linearPass){
+       gl_FragColor=vec4(accumulate(c,v),d);
+       return;
+    }
+    ${colourGrade}
  }
 `;
 function buffer(type=T.HalfFloatType) {
@@ -167,6 +188,7 @@ export class Photography {
       depth:U(this.main.depthTexture),clip:U(new T.Vector2()),ndc:U(new T.Vector2()),unit:U(new T.Vector2()),
     };
     this.stats={};this.mist=null;
+    this.temporal=new Temporal(renderer);
     this.blend=screen(reduce,{src:U(null),unit:U(new T.Vector2()),threshold:U(.64)});
     this.shade=screen(occlusion,{...shared,pixels:U(1),strength:U(.98),quality:U(1),invRes:U(new T.Vector2())});
     const bands=Object.fromEntries(this.maps.map((x,i)=>['m'+i,U(x.texture)]));
@@ -175,9 +197,11 @@ export class Photography {
         image:U(this.main.texture),ambient:U(this.vis.texture),invAO:U(new T.Vector2()),
         halation:U(.178),corner:U(.86),contrast:U(1.078),saturation:U(.919),balance:U(new T.Vector3(1.008,1.,.983)),
         eyeMatrix:U(new T.Matrix4()),wetGrain:U(null),wetStrength:U(0),
-        lens:U(false),focus:U(4.5),aperture:U(.007),sensor:U(36)
+        ...this.temporal.uniforms,linearPass:U(false),lens:U(false),focus:U(4.5),aperture:U(.007),sensor:U(36)
     },true);
-    this.finish.dithering=true;
+    const {saturation,contrast}=this.finish.uniforms;
+    this.display=screen(display,{image:U(null),saturation,contrast},true);
+    this.finish.dithering=this.display.dithering=true;
     this.quad=new T.Mesh(g,this.finish);
     this.quad.frustumCulled=false;
     this.cam=new T.OrthographicCamera(-1,1,1,-1,0,1);
@@ -207,9 +231,10 @@ export class Photography {
   /** Stratified 3x3 integration in linear HDR. The centred pass supplies depth and focus. */
   still(scene,camera,output=null) {
     const r=this.renderer;
+    this.temporal.reset();
     const sum=buffer();sum.setSize(this.width,this.height);
     const add=screen(`varying vec2 vUv;uniform sampler2D src;
-        void main(){gl_FragColor=vec4(texture2D(src,vUv).rgb*(1./9.),1./9.);}`,{src:U(this.main.texture)});
+        void main(){gl_FragColor=texture2D(src,vUv)*(1./9.);}`,{src:U(this.main.texture)});
     Object.assign(add,{transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation});
     const cm=camera.projectionMatrix,inv=camera.projectionMatrixInverse,old=cm.clone(),oldInv=inv.clone();
     const auto=r.autoClear,bg=r.getClearColor(new T.Color()),alpha=r.getClearAlpha(),target=r.getRenderTarget();
@@ -220,7 +245,12 @@ export class Photography {
         cm.elements[8]=old.elements[8]+(2*x/3)/this.width;
         cm.elements[9]=old.elements[9]+(2*y/3)/this.height;
         inv.copy(cm).invert();
-        r.autoClear=true;r.setRenderTarget(this.main);r.render(scene,camera);
+        this.optics?.frame(this.main,camera);
+        try {
+          r.autoClear=true;r.setRenderTarget(this.main);r.render(scene,camera);
+        } finally {
+          this.optics?.finish();
+        }
         this.stats.triangles=r.info.render.triangles;this.stats.calls=r.info.render.calls;
         r.autoClear=false;r.setRenderTarget(sum);this.quad.material=add;r.render(this.quad,this.cam);
       }
@@ -235,12 +265,28 @@ export class Photography {
   }
   draw(scene,camera,output=null) {
     const r=this.renderer;
-    this.optics?.frame(this.main,camera);
-    r.setRenderTarget(this.main);r.clear();
-    r.render(scene,camera);
-    this.optics?.finish();
+    const accumulate=this.temporal.begin(camera,this.main.width,this.main.height);
+    try{
+      this.optics?.frame(this.main,camera);
+      r.setRenderTarget(this.main);r.clear();
+      r.render(scene,camera);
+    } finally {
+      this.optics?.finish();
+      if(accumulate)this.temporal.restore(camera);
+    }
     this.stats.triangles=r.info.render.triangles;this.stats.calls=r.info.render.calls;
-    this._resolve(camera,this.main,output);
+    if(!accumulate)return this._resolve(camera,this.main,output);
+    this.finish.uniforms.linearPass.value=true;
+    const image=this.temporal.advance(camera);
+    try{
+      this._resolve(camera,this.main,image);
+    } finally {
+      this.finish.uniforms.linearPass.value=false;
+    }
+
+    this.display.uniforms.image.value=image.texture;
+    this.quad.material=this.display;
+    r.setRenderTarget(output);r.render(this.quad,this.cam);
   }
   _resolve(camera,input,output) {
     const r=this.renderer;
@@ -270,6 +316,7 @@ export class Photography {
     run(this.finish,output);
   }
   dispose() {
+    this.temporal.dispose();this.display.dispose();
     this.main.dispose();this.vis.dispose();for(const rt of this.maps)rt.dispose();
     this.shade.dispose();this.blend.dispose();this.finish.dispose();this.quad.geometry.dispose();
   }

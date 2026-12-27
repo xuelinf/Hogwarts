@@ -1,3 +1,5 @@
+import {unpackPlane} from './Transfer.js';
+import {cartway} from './Cartway.js';
 import {contactTexture} from './Contact.js';
 import {asset} from './Resources.js';
 /**
@@ -9,11 +11,8 @@ import * as T from 'three';
 import {disturbance} from './FourWinds.js';
 const U=value=>({value});
 async function plate(name,repeat){
-  const response=await fetch(asset('craft/'+name+'.ray'));
-  if(!response.ok)throw Error('缺少庭院光照数据 '+name);
-  const data=await response.arrayBuffer(),[width,height]=new Uint32Array(data,0,2);
-  const stream=new Blob([new Uint8Array(data,8)]).stream().pipeThrough(new DecompressionStream('deflate'));
-  const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+  const {raw,width,height}=await unpackPlane(asset('craft/'+name+'.ray'));
+  const bytes=new Uint8Array(raw);
   if(bytes.length!==width*height*4)throw Error('表面采样表长度不符');
   const tex=new T.DataTexture(bytes,width,height);
   tex.minFilter=T.LinearMipmapLinearFilter;
@@ -22,16 +21,16 @@ async function plate(name,repeat){
   tex.needsUpdate=true;tex.name=name;
   return tex;
 }
-export async function exposure(campus){
+export async function exposure(campus,fields){
   const trail=async file=>{
     const t=await campus.maps.read(campus.url('textures/'+file));
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=6;
     t.colorSpace=file.includes('color-')?T.SRGBColorSpace:T.NoColorSpace;
     t.needsUpdate=true;t.name=file;return t;
   };
-  const [grounding,floor,wet,verge,grit,detail]=await Promise.all([contactTexture(),plate('courtyard',false),plate('whinstone',true),plate('verges',false),
+  const [soils,grounding,floor,wet,verge,grit,detail]=await Promise.all([cartway(campus),fields.uniform('contact',contactTexture),fields.uniform('courtyard',()=>plate('courtyard',false)),fields.uniform('whinstone',()=>plate('whinstone',true)),plate('verges',false),
      trail('rocky-trail-color-5434c6377.jpg'),trail('rocky-trail-height-965df3124-normal.jpg')]);
-  return {uContact:U(grounding),uCourt:U(floor),uGrain:U(wet),uPaving:U(1.),uVerge:U(verge),uGrit:U(grit),uGritN:U(detail)};
+  return {uGravel:soils,uContact:grounding,uCourt:floor,uGrain:wet,uPaving:U(1.),uVerge:U(verge),uGrit:U(grit),uGritN:U(detail)};
 }
 export const ballast=`
 uniform sampler2D uCourt;
@@ -44,7 +43,7 @@ vec3 pavingNormal=normalize(nonPerturbedNormal*mat3(viewMatrix));
 vec4 rain=texture2D(uGrain,bedPoint);
 vec2 span=(vCampus.xz*vec2(1.,-1.)+vec2(96.,68.))/vec2(232.,160.);
 float floodplain=(1.-smoothstep(.085,.153,abs(vCampus.y-54.)))*smoothstep(.72,.987,pavingNormal.y);
-floodplain*=step(.0,min(span.x,span.y))*step(max(span.x,span.y),1.)*uPaving;
+floodplain*=step(.0,min(span.x,span.y))*step(max(span.x,span.y),1.)*abs(uPaving);
 vec4 blaze=texture2D(uCourt,span);
 float distanceToEye=length(vCampus-cameraPosition);
 float puddle=0.;
@@ -58,14 +57,15 @@ if(floodplain>.012){
    float wear=.94+.13*(weather-.5)+.45*(rain.g-.5);
    float seep=mix(.57,1.,smoothstep(.03,.28,blaze.y));
    float detritus=smoothstep(.113,.297,footing+(rain.g-.5)*.21);
-   float veil=moisture*seep;
+   float roof=1.-step(.0,uPaving);
+   float veil=moisture*seep*(1.-roof);
    float land=mix(.207,.882,seal);
    puddle=land*veil*floodplain;
    vec3 aged=diffuseColor.rgb*(.91+vec3(-.16,-.093,.016))*wear*(1.-.383*veil);
    aged*=mix(vec3(1.),vec3(.584,.686,.452),detritus*.786);
    diffuseColor.rgb=mix(diffuseColor.rgb,aged,floodplain);
    normal=normalize(mix(normal,nonPerturbedNormal,puddle*.884));
-   roughnessFactor=mix(roughnessFactor,mix(.486,.136,puddle),floodplain);
+   roughnessFactor=mix(roughnessFactor,mix(.486,.136,puddle)+roof*(.172+.26*(weather-.5)),floodplain);
 }
 `;
 export const transmitted=`
@@ -79,6 +79,7 @@ if(floodplain>.012){
    ambient+=vec3(.822,.412,.163)*direct*(1.-uTwilight)*.682;
    ambient+=vec3(1.,.43,.147)*torch*1.21;
    float openness=smoothstep(.0,.965,n);
+   if(uPaving<0.)ambient=vec3(.113,.109,.114)*(.427+sky)+vec3(.97,.498,.194)*torch*.9+incident.rgb*.31;
    vec3 real=ambient*(.241+.759*openness)*(.856+.244*n);
    real+=min(incident.rgb*vec3(.117,.131,.19),vec3(.134,.114,.086));
    incident=mix(incident,vec4(real,clamp(n*.982,0.,1.)),floodplain);

@@ -26,7 +26,7 @@ export function spanTimber(s,face){
        #include <opaque_fragment>
     `);return;
   }
-  s.fragmentShader='uniform sampler2D uGrain; uniform highp sampler2DArray uTracery;\n'+s.fragmentShader
+  s.fragmentShader='uniform sampler2D uGrain; uniform highp sampler2DArray uTracery; uniform float uSpecimen;\n'+s.fragmentShader
    .replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       float span=clamp((vCampus.x+165.)/78.,0.,1.);
@@ -34,21 +34,54 @@ export function spanTimber(s,face){
       float bank=abs(vCampus.z+64.+.5*sin(span*3.141593)+.242*sin(span*6.2831853));
       vec3 nWorld=normal*mat3(viewMatrix);
       float faceRail=smoothstep(.922,1.124,above)*(1.-smoothstep(1.181,1.289,above))*(1.-smoothstep(.093,.17,abs(bank-1.91)));
-      vec2 longCut=vec2((vCampus.y+vCampus.z*.064)*3.927,vCampus.x*.238);
-      vec2 fibre=mix(vMapUv*vec2(.743,2.143),longCut,faceRail);
+      // C06 was re-sawn on individual face islands with V along the wood.
+      // Follow that cut even on diagonal braces, never the camera axes.
+      vec2 fibre=vMapUv;
       vec4 deck=texture2D(uGrain,vec2(vCampus.x+.534*vCampus.z,vCampus.y-.384*vCampus.z)*.328);
-      // Bend the split around knots. Broad tannin runs and sub-centimetre
-      // end grain respond separately, without a new texture binding.
       vec2 course=vec2(vCampus.x*.289+vCampus.z*.268,vCampus.y*.566-vCampus.z*.207);
       vec4 stain=texture2D(uGrain,course+.203);
       vec4 pock=texture2D(uGrain,course*vec2(2.437,.592)+.193*stain.rg);
-      fibre+=vec2(.079,.053)*(stain.rg-.49)+.042*(pock.gb-.51);
+      vec2 saw=vec2(fibre.x*3.63,fibre.y*2.293);
+      vec2 seed=floor(saw);
+      vec3 rnd=fract(seed.xyx*vec3(.1031,.103,.0973));
+      rnd+=dot(rnd,rnd.yxz+33.33);
+      rnd=fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+      vec2 eye=(fract(saw)-.5-.53*(rnd.rg-.5))*vec2(1.,2.03);
+      float nearCut=1.-smoothstep(.023,.146,length(fwidth(saw)));
+      float knotFade=smoothstep(.58,.88,rnd.b)*nearCut;
+      float knotDist=length(eye);
+      float knot=knotFade*(1.-smoothstep(.028,.078,knotDist));
+      fibre.x+=eye.x*.258*knotFade*(1.-smoothstep(.0,.222,knotDist));
+      fibre+=vec2(.012,.019)*(stain.rg-.49)+.0031*(pock.gb-.51);
       vec4 pit=texture2D(uGrain,fibre*vec2(2.341,.274)+.178);
-      vec4 flood=texture2D(uGrain,fibre*vec2(.15,.123)+vec2(.249,.876));
-      vec3 tear=texture(uTracery,vec3(fibre*vec2(.669,.553),1.)).rgb;
-      vec3 cut=texture(uTracery,vec3(fibre.yx*vec2(.74,.49),2.)).rgb;
-      float scars=clamp(.486*dot(tear,vec3(.34,.43,.23))+.371*cut.r+.143*pit.r,.0,1.);
-      float rot=smoothstep(.317,.726,.62*deck.r+.31*pit.g+.07*flood.r);
+      vec4 flood=texture2D(uGrain,fibre*vec2(.82,.117)+vec2(.249,.876));
+      vec3 tear=texture(uTracery,vec3(fibre.yx*vec2(.537,.767),0.)).rgb;
+      vec3 cut=texture(uTracery,vec3(fibre.yx*vec2(1.71,1.53),2.)).rgb;
+      float scars=clamp(.69*tear.g+.31*cut.r,.0,1.);
+      // Deep splits, softer growth rings and the roughness break should
+      // stay registered on the actual plank, including at an angled brace.
+      float pores=.0;
+      vec2 crossCut=fibre*vec2(1.589,.951)+.763;
+      vec2 stepX=dFdx(crossCut),stepY=dFdy(crossCut);
+      if(uSpecimen>.5&&dot(vViewPosition,vViewPosition)<784.){
+          vec3 growth=textureGrad(uTracery,vec3(crossCut,45.),stepX,stepY).rgb;
+          pores=clamp(dot(growth-vec3(.431,.288,.171),vec3(1.02,1.836,.593)),-.655,.594);
+          pores*=1.-smoothstep(7.,28.,length(vViewPosition));
+          scars=clamp(scars+.211*pores,.106,.862);
+      }
+      float rot=smoothstep(.317,.726,.58*deck.r+.21*pit.g+.21*flood.r);
+      float board=(1.-smoothstep(.034,.077,abs(above)))*smoothstep(.62,.92,nWorld.y);
+      float plankNumber=(vCampus.x+165.)*(12./3.25);
+      float plankFade=1.-smoothstep(.095,.77,fwidth(plankNumber));
+      float acrossBoard=abs(fract(plankNumber)-.5);
+      float edgeDistance=.5-acrossBoard;
+      float arris=(1.-smoothstep(.009,.056,edgeDistance))*plankFade;
+      float nail=length(vec2((fract(plankNumber*.5)*2.-.5015)*.270833,bank-1.59));
+      float bleed=(1.-smoothstep(.024,.067,nail*(.83+.38*pit.r)))*plankFade;
+      float worn=board*(1.-smoothstep(.394,1.67,bank+.48*(pock.b-.5)));
+      float joint=abs(fract((vCampus.x+165.)/3.25+.5)-.5)*3.25;
+      float abut=(1.-smoothstep(.115,.293,joint))*smoothstep(1.54,1.89,bank);
+      float rain=board*smoothstep(.41,1.47,bank)*smoothstep(.326,.701,.57*stain.g+.43*deck.r);
       float line=clamp(1.-abs(above-1.035)*3.37,0.,1.);
       float polish=line*smoothstep(1.31,1.6,bank);
       float weather=.37*rot+.39*smoothstep(.73,2.33,bank)+.13*max(0.,nWorld.y);
@@ -56,19 +89,29 @@ export function spanTimber(s,face){
       float desiccate=.39+.36*weather;
       float lightness=dot(diffuseColor.rgb,vec3(.329,.566,.105));
       vec3 old=mix(diffuseColor.rgb,lightness*vec3(1.12,1.024,.986),desiccate);
-      float dapple=clamp(.267+.862*scars+.19*shade+.294*stain.g,.301,1.312);
+      float dapple=clamp(.89+2.04*(scars-.47)+.78*(cut.g-.485)+.19*shade+.294*(stain.g-.49),.224,1.648);
       float mask=smoothstep(1.9,2.76,above);
       float crust=clamp(.633+.828*(stain.g-.435)+.532*(pock.r-.422),.293,1.262);
       vec3 rings=vec3(.152,.092,.062)*(crust+.52*pit.g)*(.718+.945*scars);
       old=mix(old,rings,.226*mask+.352*faceRail+.12);
-      old*=.618+.479*crust;
+      old*=.551+.568*crust;
       old*=mix(vec3(1.),vec3(.874,.971,.716),rot*weather);
       float wear=clamp(.143+.55*weather+.193*pit.r-.36*polish,.0,1.);
       diffuseColor.rgb=(old+vec3(.028,.026,.022)*(scars+.176)*weather)*dapple;
+      diffuseColor.rgb*=1.-knot*.624-.25*abut;
+      diffuseColor.rgb*=1.+board*(.15-.362*bleed-.44*arris)-.286*rain;
+      diffuseColor.rgb+=vec3(.022,.019,.016)*worn*(.35+scars);
       diffuseColor.rgb*=mix(vec3(1.),vec3(.402,.368,.334)*(.671+.763*pit.g),faceRail);
-      roughnessFactor=clamp(roughnessFactor+.18*wear-.102*polish,.29,.933);
+      roughnessFactor=clamp(roughnessFactor+.18*wear-.102*polish-.139*worn-.32*rain,.24,.933);
       vec3 chipN=mat3(viewMatrix)*vec3(pit.b-.5,pock.a-.5,pit.g-.5);
-      normal=normalize(normal+.192*(chipN-dot(normal,chipN)*normal));
+      vec3 grainEdge=mat3(viewMatrix)*vec3(sign(fract(plankNumber)-.5),0.,0.);
+      vec3 xp=dFdx(-vViewPosition),yp=dFdy(-vViewPosition);
+      vec3 ss=cross(yp,normal),tt=cross(normal,xp);
+      float detT=dot(xp,ss);
+      vec3 grainN=(dFdx(pores)*ss+dFdy(pores)*tt)*sign(detT);
+      roughnessFactor=clamp(roughnessFactor-.144*pores,.186,.95);
+      normal=normalize(normal+.192*(chipN-dot(normal,chipN)*normal)+grainEdge*.481*board*arris
+                       -.000624*grainN/(abs(detT)+.0000011));
    `).replace('#include <opaque_fragment>',`
       // Indirect sky and board bounce remains in shadow. Retain dark recesses
       // at scarfs, feet, and the shoulders of tenons.
@@ -91,9 +134,10 @@ export function spanTimber(s,face){
          float ring=1.-smoothstep(3.62,19.64,len2);
          lamp+=(incidence+.116)*(.887+.084*sin(uTime*4.82+float(nearest+j)))*ring*ring/len2;
       }
-      vec3 bounce=vec3(1.,.56,.268)*lamp*mix(.34,1.,free)*1.421;
+      vec3 bounce=vec3(1.,.56,.268)*lamp*mix(.34,1.,free)*1.981;
       outgoingLight=woodLight+diffuseColor.rgb*(ambient*leak*leak+bounce);
-      outgoingLight+=vec3(.069,.031,.011)*lamp;
+      outgoingLight+=vec3(.054,.021,.007)*lamp;
+      outgoingLight*=1.-.193*board*bleed;
       #include <opaque_fragment>
    `);
 }

@@ -11,6 +11,7 @@
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="i-plate" viewBox="0 0 24 24"><path d="M3 6.5h4l1.8-2.6h6.4L17 6.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4.2"/><path d="M18.4 9h.65"/></symbol>
  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M8.8 9a3.25 3.25 0 1 1 5 2.75c-1.52.84-1.8 1.15-1.8 2.35M12 16.8v.2"/></symbol>
@@ -28,6 +29,7 @@
   <div class="tools">
     <button id="open" title="校园地图 (M)"><svg><use href="#i-map"/></svg><span>校园地图</span><kbd>M</kbd></button>
     <button class="icon" id="sound" title="环境声与脚步 (V)" aria-label="环境声与脚步" aria-pressed="false"><svg><use href="#i-mute"/></svg></button>
+    <button class="icon" id="plate" title="4K 留影 (B)" aria-label="4K 留影"><svg><use href="#i-plate"/></svg></button>
     <button class="icon" id="help" title="操作与设置 (?)" aria-label="操作与设置"><svg><use href="#i-help"/></svg></button>
     <button class="icon" id="full" title="全屏 (F)" aria-label="切换全屏"><svg><use href="#i-full"/></svg></button>
   </div>
@@ -67,7 +69,7 @@
    <div class="cartography">拖动地图 · 滚轮缩放 · 点地面选目的地</div>
  </div>
  <aside>
-   <header><img src="./ui/crest.svg" alt=""><div><h1>校园地图</h1><small>Hogwarts &amp; Grounds</small></div></header>
+   <header><img src="./ui/crest.svg" alt=""><div><h1>校园地图</h1><small>Hogwarts &amp; Grounds</small></div><button id="browse" type="button" title="浏览全校实机图册" aria-label="打开校园图册"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1.4"/><path d="m4 16 4.5-4.5 4 3.5 3-3 4.5 4.5"/><circle cx="14" cy="9.3" r="1.15"/></svg>图册</button></header>
    <div class="filter">
      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
      <input id="filter" placeholder="搜索楼宇、房间或物件" type="search" autocomplete="off" aria-label="搜索地点与物件">
@@ -81,6 +83,15 @@
    <div id="places"></div>
    <footer id="here"></footer>
  </aside>
+</section>
+<dialog id="gallery" aria-label="校园图册"></dialog>
+<section id="proof" class="overlay" hidden role="dialog" aria-modal="true" aria-label="4K 留影">
+  <div id="printArea"><img id="print" hidden alt="当前视角的校园照片"></div>
+  <div id="printBar">
+    <span id="printInfo" role="status"></span>
+    <a id="download" hidden download>保存 PNG</a>
+    <button id="putAway">返回漫游 <kbd>Esc</kbd></button>
+  </div>
 </section>
 <section id="options" class="overlay" hidden>
  <article>
@@ -96,6 +107,7 @@
     <div>停止带路<b>空格</b></div>
     <div>使用身边的物件<b>R　/　单击物件</b></div>
     <div>环境声、脚步与互动声<b>V</b></div>
+    <div>4K 留影<b>B　/　相机按钮</b></div>
     <div>隐藏界面 / 全屏<b>H　/　F</b></div>
    </div>
    <label>画面 <select id="quality"><option value="0">流畅</option><option value="1" selected>高画质</option><option value="2">超清</option></select></label>
@@ -112,7 +124,10 @@
  <h1>霍格沃茨</h1><small>Hogwarts</small>
  <div id="bar"><i></i></div>
  <p id="phase">正在读取校园地形</p><div id="lesson">W A S D 行走　·　拖动环顾　·　M 打开校园地图</div>
- <button id="retry" class="primary" hidden>重新载入</button>
+ <div id="retryOptions">
+  <button id="retry" class="primary" hidden>重新载入</button>
+  <button id="lighter" hidden>以流畅模式重试</button>
+ </div>
 </div>
 <script type="module" src="./game/main.js"></script>
 </body>
