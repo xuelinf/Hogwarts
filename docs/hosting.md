@@ -2,6 +2,10 @@
 
 网页和数据各有一个发布位置。玩家只访问网页。资源服务器按路径返回文件，不运行游戏逻辑，也不保存玩家足迹。建议使用 HTTPS。
 
+作者计划在自己的服务器上开放在线体验。这里是部署说明，示例域名只用来说明目录结构。实际体验地址将公布在[项目首页](../README.md)。
+
+**从 2.3 离线版准备服务器**　从[夸克网盘](https://pan.quark.cn/s/3a0fd8cb017e)下载 `Hogwarts-Offline-bf494850.zip`，核对[首页的 SHA-256](../README.md#下载与启动)。解压最外层后，在 `Hogwarts` 目录直接运行下方步骤。使用单独的 Git 工作副本时，可以把 `check` 和 `install` 的 `packs` 参数换成离线版的分包目录绝对路径。分享页供人下载，浏览器运行时需要按文件访问的 HTTP 目录。
+
 ## 1　安装匹配的资源
 
 在项目根目录放好 `packs/` 中的 ZIP。
@@ -18,7 +22,7 @@ python3 tools/assets.py verify
 
 ## 2　部署数据
 
-将生成的 `assets/` **里面的版本目录**连同目录名称完整上传到静态存储。假设存储前缀是 `https://media.example.org/hogwarts/`，则 `ready.json` 的最终位置是 `https://media.example.org/hogwarts/<id>/ready.json`。这里的 `<id>` 等于锁文件中的 `id`。
+将生成的 `assets/` **里面的版本目录**连同目录名称完整上传到静态存储。2.3.0 的版本目录是 `hc-de62b37b252976c3`。假设存储前缀是 `https://media.example.org/hogwarts/`，则 `ready.json` 的最终位置是 `https://media.example.org/hogwarts/<id>/ready.json`。这里的 `<id>` 等于锁文件中的 `id`。
 
 可将元素位置按下表核对。
 
@@ -59,6 +63,10 @@ export const delivery = 'auto';
 
 ## 4　验收与回滚
 
+先在本机用 `python3 serve.py --no-open --port 59741` 启动。给终端显示的根地址加上 `?delivery=stream&to=library01`，测试按需读取和阅览厅路线。这个参数可以演练加载顺序，实际带宽和跨域行为要在服务器上复核。
+
 从清空站点缓存的浏览器进入，核对第一份 `ready.json`。搜索一栋带楼梯的建筑，进入第二层并操作一件物品，返回庭院，再开声音。检查是否出现 404、跨域限制或 WebGL 错误。
+
+确认公开网址可用后，把首页的在线体验说明换成真实链接，并在仓库 About 的 Website 栏填写站点根地址。保留独立的离线下载入口。
 
 更换数据时先上传并验证新的版本目录，最后发布配套网页代码。保留旧目录和旧代码可以回滚。不要在同一版本路径中混用两套几何、灯光和寻路数据。
