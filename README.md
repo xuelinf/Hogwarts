@@ -4,7 +4,7 @@
 
 我们用 Blender 和 Three.js 造了一座能在浏览器里自由探索的**霍格沃茨**。从黑湖边的船屋沿崖梯往上走，穿过前庭，走进礼堂。等你登上塔楼，回头还能看见刚才走过的路。
 
-[![深秋黄昏，黑湖对岸的木廊桥、船屋、崖梯和塔群](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/loch-at-dusk.jpg)](docs/stills/loch-at-dusk.webp)
+[![深秋黄昏，黑湖对岸的木廊桥、船屋、崖梯和塔群](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/loch-at-dusk.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/loch-at-dusk.webp)
 
 **从大礼堂到图书馆，究竟有多远？**
 
@@ -20,13 +20,13 @@
 
 下面两张图按这座三维校园的地形、建筑轮廓和可走的道路绘制。图上标出主要地点，点图可以放大。完整的楼层名、地点编号和可操作物件见[校园索引](docs/atlas.md)。
 
-[![全校导览图，西线从钟楼庭院经禁林到猫头鹰棚屋，东线从南门前庭经温室到球场](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](docs/maps/grounds.jpg)
+[![全校导览图，西线从钟楼庭院经禁林到猫头鹰棚屋，东线从南门前庭经温室到球场](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/maps/grounds.jpg)
 
 **木桥与禁林 · 约 448 米**　从钟楼庭院出发，穿过木廊桥，经过古石阵和海格小屋，沿禁林小径去猫头鹰棚屋。到三层的送信阁，看看有没有寄给你的信。
 
 **温室与球场 · 约 549 米**　从南门前庭上石拱长桥，经东桥门和变形庭院抵达草药温室。再从北校门出去，穿过球场西门，走到魁地奇球场中央。
 
-[放大全校图](docs/maps/grounds.jpg)　·　[放大主堡图](docs/maps/keep.jpg)　·　[按区域查楼层](docs/atlas.md#楼层和平台)
+[全校图文件](docs/maps/grounds.jpg) · [主堡图文件](docs/maps/keep.jpg) · [楼层索引](docs/atlas.md#楼层和平台)
 
 ## 第一次入校
 
@@ -34,15 +34,15 @@
 
 | 选中星仪，让地图带路 | 等菱形标记出现，按 R |
 | --- | --- |
-| [![地图里先选学院长桌，再选烛火星仪和沿路前往](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/find-the-dial.jpg)](docs/stills/find-the-dial.webp) | [![站在星仪前，屏幕下方出现 R 点亮礼堂星穹提示](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/light-the-stars.jpg)](docs/stills/light-the-stars.webp) |
+| [![地图里先选学院长桌，再选烛火星仪和沿路前往](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/find-the-dial.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/find-the-dial.webp) | [![站在星仪前，屏幕下方出现 R 点亮礼堂星穹提示](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/light-the-stars.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/light-the-stars.webp) |
 
 抬起头，看看星光怎样越过一道道拱梁，漫向礼堂的另一端。
 
-[![点亮烛火星仪后，星穹下的大礼堂、长桌和悬浮的蜡烛](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/great-hall.jpg)](docs/stills/great-hall.webp)
+[![点亮烛火星仪后，星穹下的大礼堂、长桌和悬浮的蜡烛](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/great-hall.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/great-hall.webp)
 
 想多走一段，就按这张图上的编号游览主堡。六站合计约 **555 米**，每次在地图里选下一站即可。留意第 ④ 站和第 ⑤ 站。阅览厅和报时厅在平面图上只相距约 41 米，实际要走约 132 米，还得爬高 33 米。
 
-[![主堡和湖岸详图，编号一至六从南门前庭经大礼堂、大楼梯、阅览厅与报时厅到船屋码头](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/keep.jpg)](docs/maps/keep.jpg)
+[![主堡和湖岸详图，编号一至六从南门前庭经大礼堂、大楼梯、阅览厅与报时厅到船屋码头](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/keep.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/maps/keep.jpg)
 
 **① 南门前庭 → ② 大礼堂 → ③ 大楼梯 → ④ 阅览厅 → ⑤ 报时厅 → ⑥ 船屋码头**
 
@@ -52,23 +52,23 @@
 
 | 图书馆阅览厅 | 魔药教室 |
 | --- | --- |
-| [![羽毛笔正在图书馆的书桌上写字](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/reading-room.jpg)](docs/stills/reading-room.webp) | [![铜制搅拌杆旁，药瓶和翻开的书围着一口升起蒸气的坩埚](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/potions.jpg)](docs/stills/potions.webp) |
+| [![羽毛笔正在图书馆的书桌上写字](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/reading-room.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/reading-room.webp) | [![铜制搅拌杆旁，药瓶和翻开的书围着一口升起蒸气的坩埚](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/potions.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/potions.webp) |
 | 选「自动书写的羽毛笔」，到桌边按 R。按住 C 看纸上新添的墨迹。 | 给坩埚上弦，看黄铜搅拌杆在药液中旋转。 |
 | **格兰芬多休息室** | **大楼梯** |
-| [![格兰芬多休息室炉火旁的棋盘和红色扶手椅](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/common-room.jpg)](docs/stills/common-room.webp) | [![大楼梯塔一层的学院沙盘与环形回廊](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/staircase.jpg)](docs/stills/staircase.webp) |
+| [![格兰芬多休息室炉火旁的棋盘和红色扶手椅](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/common-room.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/common-room.webp) | [![大楼梯塔一层的学院沙盘与环形回廊](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/staircase.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/staircase.webp) |
 | 到学院塔二层，拨旺炉火，试试「沙漏与巫师棋」。 | 转动学院沙盘，再找一座会改变方向的楼梯。 |
 | **钟楼摆锤** | **圆顶花房** |
-| [![从钟楼门厅抬头看摆锤与连廊](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/pendulum.jpg)](docs/stills/pendulum.webp) | [![圆顶花房的棕榈、兰花与黄铜喷淋管](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/palm-house.jpg)](docs/stills/palm-house.webp) |
+| [![从钟楼门厅抬头看摆锤与连廊](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/pendulum.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/pendulum.webp) | [![圆顶花房的棕榈、兰花与黄铜喷淋管](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/palm-house.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/palm-house.webp) |
 | 从摆锤下方进楼，登上五层的报时厅拉响铜钟。 | 到温室六号，拧开喷淋阀，看看水落在哪些叶片上。 |
 | **南门前庭** | **猫头鹰棚屋** |
-| [![喷泉旁的石拱、落叶和铺满前庭的石板](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/south-court.jpg)](docs/stills/south-court.webp) | [![送信阁的木格子、信件和猫头鹰](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/owlery.jpg)](docs/stills/owlery.webp) |
+| [![喷泉旁的石拱、落叶和铺满前庭的石板](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/south-court.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/south-court.webp) | [![送信阁的木格子、信件和猫头鹰](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/owlery.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/owlery.webp) |
 | 走进拱廊，透过石柱间的空隙望向湖面。 | 上三层送信阁，选「封蜡信笺」，在栖架旁拆阅来信。 |
 
 从塔上下来，循着崖壁上的灯一路走到船屋。顺着木船旁的窄道穿过石拱，走到栈桥尽头。现在，回头再看看这座学校。
 
-[![从船屋里经过停泊的小船，望向黑湖和高地](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/boathouse.jpg)](docs/stills/boathouse.webp)
+[![从船屋里经过停泊的小船，望向黑湖和高地](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/boathouse.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/boathouse.webp)
 
-*本页的 11 张场景照片均由 2.3 版实时三维场景拍摄，点图可查看 3840 × 2160 大图。首图用湖上独立摄影机取景，其余十张来自步行区域。操作示意图为实际界面。*
+*这 11 张照片均在 2.3 版实时三维场景中拍摄。首图用湖上独立摄影机取景，其余十张来自步行区域。点图可放大，也可以从[仓库相册](docs/stills)下载 3840 × 2160 原图。两张操作图来自实际界面。*
 
 ## 漫游与拍照
 

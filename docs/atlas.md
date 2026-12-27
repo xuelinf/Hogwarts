@@ -10,7 +10,7 @@
 
 ## 地标
 
-[![全校导览图，西线从钟楼庭院经禁林到猫头鹰棚屋，东线从南门前庭经温室到球场](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](maps/grounds.jpg)
+[![全校导览图，西线从钟楼庭院经禁林到猫头鹰棚屋，东线从南门前庭经温室到球场](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/maps/grounds.jpg)
 
 **城堡西翼**
 
@@ -34,7 +34,7 @@
 
 ## 楼层和平台
 
-[![主堡和湖岸详图，编号一至六从南门前庭经大礼堂、大楼梯、阅览厅与报时厅到船屋码头](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/keep.jpg)](maps/keep.jpg)
+[![主堡和湖岸详图，编号一至六从南门前庭经大礼堂、大楼梯、阅览厅与报时厅到船屋码头](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/keep.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/maps/keep.jpg)
 
 100 个建筑与分区共收录 409 个楼层和平台。表中列出 1,059 个可操作点位，分为 32 类。数字按楼层内的可操作站位统计。同款物件可能有多个实例，院落里的独立机关另计。
 

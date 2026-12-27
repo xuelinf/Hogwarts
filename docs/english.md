@@ -4,15 +4,15 @@
 
 We built a Hogwarts you can walk through in a browser. Take the cliff stairs from the boathouse to the entrance court, climb a tower and look back for the stretch of shore where you started.
 
-[![Looking across the Black Lake at dusk](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/loch-at-dusk.jpg)](stills/loch-at-dusk.webp)
+[![Looking across the Black Lake at dusk](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/loch-at-dusk.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/loch-at-dusk.webp)
 
 How far is it from the Great Hall to the library? We walked from the star dial beside the long tables to the self-writing quill in the reading room. Our route was **94 metres**. Those are the metres a turn of the page usually leaves out.
 
 This unofficial 3D campus was built in Blender and runs in Three.js and WebGL 2. Its 453 destinations include **44 landmarks and 409 floors and landings** across **100 buildings and sections**. The floor directory lists 1,059 interaction points across 32 types.
 
-[![Campus map with two walks through the grounds](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](maps/grounds.jpg)
+[![Campus map with two walks through the grounds](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/grounds.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/maps/grounds.jpg)
 
-[Castle and lakeshore map](maps/keep.jpg) · [All 453 destinations, including their IDs](atlas.md) · [4K scenes and first walk](../README.md#第一次入校)
+[Castle and lakeshore map](maps/keep.jpg) · [All 453 destinations, including their IDs](atlas.md) · [First walk](../README.md#第一次入校) · [4K gallery](stills)
 
 A public browser demo is planned on the author’s own server. For now, use the offline edition.
 
@@ -38,7 +38,7 @@ Press **M → 图册** to browse the album. Search for **阅览厅** and choose 
 
 | Library | Black Lake |
 | --- | --- |
-| [![An open book and quill at the library desk](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/reading.jpg)](reading.jpg) | [![Hills above the water](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/loch.jpg)](loch.jpg) |
+| [![The quill at the library desk](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/reading-room.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/reading-room.webp) | [![The lake from the boathouse](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/guide/boathouse.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@058a02d059f736bc97c87840577197ee077e21bd/docs/stills/boathouse.webp) |
 
 Move with WASD or double-click a walkable surface. Hold Shift to run. Drag to look around, hold C to inspect, press R to interact and Space to stop following a route. L cycles the lantern, V toggles sound, J opens the journal, B captures a photograph with a 3840-pixel long edge, H hides the interface, F toggles fullscreen and P shows performance.
 
