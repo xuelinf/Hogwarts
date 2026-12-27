@@ -1,6 +1,6 @@
 # Hogwarts · 霍格沃茨
 
-**[夸克下载 2.3](https://pan.quark.cn/s/3a0fd8cb017e)**　[启动](#下载与启动)　[Agent](docs/agent-guide.md)　[部署](docs/hosting.md)　[English](docs/english.md)
+**[夸克下载 2.3](https://pan.quark.cn/s/3a0fd8cb017e "Windows 和 Mac 完整离线版 · 约 3.60 GB")** [启动](#下载与启动) [Agent](docs/agent-guide.md) [部署](docs/hosting.md) [English](docs/english.md)
 
 从礼堂到图书馆，在书里只消翻过一页。
 
@@ -18,12 +18,14 @@
 
 ## 下载与启动
 
-**[从夸克网盘下载 Hogwarts-Offline-bf494850.zip](https://pan.quark.cn/s/3a0fd8cb017e)**　·　约 **3.60 GB**　·　[2.3.0「雨后过桥」更新与实测](docs/release-2.3.md)
+**[从夸克网盘下载完整离线版](https://pan.quark.cn/s/3a0fd8cb017e)**　约 **3.60 GB**
+
+`Hogwarts-Offline-bf494850.zip`　[2.3.0「雨后过桥」更新与实测](docs/release-2.3.md)
 
 1. 下载完整 ZIP，预留约 **8 GB** 空间。解压最外面一层，进入 `Hogwarts` 文件夹。保留 `bin/` 和 `packs/` 的原样，里面的 30 个 ZIP 不需要逐一解压。
-2. 按系统选择启动文件。
-   - **Windows** 双击 `Open-Windows.cmd`，支持 x64 与 ARM64。
-   - **Mac** 双击 `打开校园漫游.command`，支持 Apple 芯片与 Intel。
+2. 双击与你的电脑对应的启动文件。
+   - **Windows**（x64 或 ARM64）<br>`Open-Windows.cmd`
+   - **Mac**（Apple 芯片或 Intel）<br>`打开校园漫游.command`
 3. 启动器会打开浏览器。漫游时保留启动窗口，结束后按 `Ctrl+C`。若浏览器没有自动打开，把窗口显示的本机网址粘贴到启用硬件加速的 Chrome 或 Edge。
 
 完整包内置启动器和校园数据，解压后可断网使用，无需安装 Python 或 Node.js。请从启动器进入，直接打开 `index.html` 无法读取完整校园。GitHub 绿色 **Code → Download ZIP** 下载的是开发源码，里面没有模型和纹理分包。
@@ -61,7 +63,7 @@ shasum -a 256 Hogwarts-Offline-bf494850.zip
 
 按 **M → 图册**，从 453 张实机照片里挑一处。点 **在校园中寻路 → 沿路前往**，向导会从你站着的地方开始带路。按空格停下，靠近带有提示的物件，按 **R** 或单击。
 
-| 大礼堂 · 学院长桌 | 图书馆 · 阅览厅 |
+| 大礼堂 · 长桌 | 图书馆 · 阅览厅 |
 | --- | --- |
 | [![从长桌之间望向彩窗和悬浮的蜡烛](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/hall.jpg)](docs/hall.jpg) | [![书桌上的羽毛笔、封蜡和烛台](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/reading.jpg)](docs/reading.jpg) |
 | 在长桌旁找一找「点亮礼堂星穹」，然后抬头。 | 按「唤醒羽毛笔」，看它在纸上写字。 |
@@ -69,7 +71,7 @@ shasum -a 256 Hogwarts-Offline-bf494850.zip
 | [![木架之间的黄铜齿轮与钟楼高窗](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/clock.jpg)](docs/clock.jpg) | [![螺旋梯旁的铅条彩窗和一张小书桌](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/stair.jpg)](docs/stair.jpg) |
 | 在三层转动校时齿轮，再上五层拉动鸣钟绳。 | 沿着螺旋梯绕半圈，按住 C 看彩窗上的铅条。 |
 
-最后一次打开地图时，试着搜「东栈桥」。走到木板尽头，转过身，看看这一路究竟有多远。
+临走前，在地图里搜「东栈桥」。走到木板尽头，转过身，看看这一路究竟有多远。
 
 [![从湖边望向覆着薄雾的高地，木栈桥外的水面泛起细波](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/loch.jpg)](docs/loch.jpg)
 
