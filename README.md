@@ -1,12 +1,12 @@
 # Hogwarts · 霍格沃茨
 
-**[下载 2.3 完整离线版 · 夸克网盘](https://pan.quark.cn/s/3a0fd8cb017e)**　·　[启动方法](#下载与启动)　·　[给 Agent 的指南](docs/agent-guide.md)　·　[自建站点](docs/hosting.md)　·　[English](docs/english.md)
+**[夸克下载 2.3](https://pan.quark.cn/s/3a0fd8cb017e)**　[启动](#下载与启动)　[Agent](docs/agent-guide.md)　[部署](docs/hosting.md)　[English](docs/english.md)
 
 从礼堂到图书馆，在书里只消翻过一页。
 
-可这一页之间，究竟有多少级石阶？走廊的窗朝哪边开？如果在楼梯转向的那一刻跟错了方向，会先听见钟楼里的齿轮，还是先看见山脚下的黑湖？
+可从长桌旁起身，走到图书馆靠窗的座位，究竟要踏过多少级石阶？要是楼梯在脚下转了个方向，下一扇窗外，会是钟楼，还是黑湖？
 
-我们想把这一页之间的路，留给你走。
+我们把书页间省略的那段路，留给你走。
 
 [![雨后的南门前庭，喷泉、石拱与远处亮起灯的塔楼](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@bf494850073390ad8a90b6da4266b09d56056896/docs/courtyard.jpg)](docs/courtyard.jpg)
 
@@ -21,7 +21,9 @@
 **[从夸克网盘下载 Hogwarts-Offline-bf494850.zip](https://pan.quark.cn/s/3a0fd8cb017e)**　·　约 **3.60 GB**　·　[2.3.0「雨后过桥」更新与实测](docs/release-2.3.md)
 
 1. 下载完整 ZIP，预留约 **8 GB** 空间。解压最外面一层，进入 `Hogwarts` 文件夹。保留 `bin/` 和 `packs/` 的原样，里面的 30 个 ZIP 不需要逐一解压。
-2. **Windows x64 / ARM64** 双击 `Open-Windows.cmd`。**Mac（Apple 芯片或 Intel）** 双击 `打开校园漫游.command`。
+2. 按系统选择启动文件。
+   - **Windows** 双击 `Open-Windows.cmd`，支持 x64 与 ARM64。
+   - **Mac** 双击 `打开校园漫游.command`，支持 Apple 芯片与 Intel。
 3. 启动器会打开浏览器。漫游时保留启动窗口，结束后按 `Ctrl+C`。若浏览器没有自动打开，把窗口显示的本机网址粘贴到启用硬件加速的 Chrome 或 Edge。
 
 完整包内置启动器和校园数据，解压后可断网使用，无需安装 Python 或 Node.js。请从启动器进入，直接打开 `index.html` 无法读取完整校园。GitHub 绿色 **Code → Download ZIP** 下载的是开发源码，里面没有模型和纹理分包。
@@ -92,7 +94,7 @@ shasum -a 256 Hogwarts-Offline-bf494850.zip
 >
 > 我想在自己的副本里做一条「钟声之后」的黄昏散步路线。请沿用现有寻路和交互，写三段简短的观察提示，允许中途停下。完成后告诉我改了什么、怎样体验、哪些步骤实际测过。
 
-[Agent 入口](AGENTS.md)　·　[从查地点到创作新路线、机关与房间](docs/agent-guide.md)　·　[引擎目录与测试](docs/development.md)
+[Agent 入口](AGENTS.md)　[续作示例](docs/agent-guide.md)　[开发与测试](docs/development.md)
 
 ## 从源码运行
 
