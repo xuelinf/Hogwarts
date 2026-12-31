@@ -166,6 +166,20 @@ python3 serve.py --port 59741
 
 [查看 4K 原图](docs/preview/viola-glauca.webp)　·　[回看 2.3 实机相册](#走近一点)
 
+## 开发手记 · 书页上的月亮
+
+**19B 本地试走**　链书架仍在开发中，尚未加入公开源码和夸克 2.3 离线包。
+
+[从图书馆二层的回廊望过去](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/preview/library-gallery.webp)，先看见两支蜡烛。走近了，才看清一条铁链从书架上垂下来，末端扣在书封上。
+
+[![19B 本地试走，烛光下摊开的手稿，左页绘有花和根须，右页是一圈月相，铁链扣在书封上](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/guide/chained-book.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/preview/chained-book.webp)
+
+左页画着一株花和四粒种子。右页上，月亮的圆缺排成了一圈。
+
+4K　[回廊步行视角](docs/preview/library-gallery.webp)　·　[独立摄影机近照](docs/preview/chained-book.webp)
+
+*两张实机画面未经拼贴或修图。羊皮纸插图为 AI 辅助创作的原创纹理。*
+
 ## 关于这座校园
 
 这是独立制作的非官方探索作品。场景用 Blender 制作，在浏览器里由 Three.js 和 WebGL 2 实时渲染。建筑布局、房间与路线按本项目的空间设计重新编排。项目不提供电影片段、电影原声或商业游戏提取物。相关名称和作品权益属于各自权利人。
