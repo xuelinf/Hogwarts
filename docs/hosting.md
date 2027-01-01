@@ -4,7 +4,9 @@
 
 作者计划在自己的服务器上开放在线体验。这里是部署说明，示例域名只用来说明目录结构。实际体验地址将公布在[项目首页](../README.md)。
 
-**从 2.3 离线版准备服务器**　从[夸克网盘](https://pan.quark.cn/s/3a0fd8cb017e)下载 `Hogwarts-Offline-bf494850.zip`，核对[首页的 SHA-256](../README.md#下载与启动)。解压最外层后，在 `Hogwarts` 目录直接运行下方步骤。使用单独的 Git 工作副本时，可以把 `check` 和 `install` 的 `packs` 参数换成离线版的分包目录绝对路径。分享页供人下载，浏览器运行时需要按文件访问的 HTTP 目录。
+**从 19B 完整包部署**　从[夸克网盘](https://pan.quark.cn/s/90d38026c68a)下载 `Hogwarts-Offline-19B.zip`，核对[首页的 SHA-256](../README.md#下载与启动)。只解压外层，在解压出的 `Hogwarts` 目录执行下方步骤。发布网页时使用同一目录里的程序。夸克分享页供人下载，不能填入 `assetBase`。
+
+**从当前 GitHub 主分支部署**　这份程序仍对应 2.3。请使用[2.3 的分包和校验值](release-2.3.md#下载与校验)，将下面 `check` 和 `install` 的 `packs` 参数换成 2.3 分包目录的绝对路径。
 
 ## 1　安装匹配的资源
 
@@ -18,11 +20,11 @@ python3 tools/assets.py verify
 
 第一条检查压缩包，第二条逐项按清单写出文件，第三条重读校验。安装中断可以重新执行。工具会重用已通过 SHA-256 检查的文件，遇到同路径的意外内容会报告冲突。先把冲突文件移到安全位置，再补装对应分包。若上一版仍在服务，保留原有版本目录。
 
-需要 BC7 时给以上三条命令都加 `--gpu`。只有安装了对应加速包且浏览器报告支持时，才使用这一套显卡纹理。资源包的实际清单和校验值在 [assets.lock.json](../assets.lock.json) 中。
+需要 BC7 时给以上三条命令都加 `--gpu`。只有安装了对应加速包且浏览器报告支持时，才使用这一套显卡纹理。请核对所用版本根目录下的 `assets.lock.json`。19B 用完整包内的清单，2.3 用[仓库清单](../assets.lock.json)。
 
 ## 2　部署数据
 
-将生成的 `assets/` **里面的版本目录**连同目录名称完整上传到静态存储。2.3.0 的版本目录是 `hc-de62b37b252976c3`。假设存储前缀是 `https://media.example.org/hogwarts/`，则 `ready.json` 的最终位置是 `https://media.example.org/hogwarts/<id>/ready.json`。这里的 `<id>` 等于锁文件中的 `id`。
+将生成的 `assets/` **里面的版本目录**连同目录名称完整上传到静态存储。19B 对应 `hc-134ac94c72cd74c7`，2.3 对应 `hc-de62b37b252976c3`。假设存储前缀是 `https://media.example.org/hogwarts/`，则 `ready.json` 的最终位置是 `https://media.example.org/hogwarts/<id>/ready.json`。这里的 `<id>` 等于锁文件中的 `id`。
 
 可将元素位置按下表核对。
 
@@ -50,7 +52,7 @@ Vary: Origin
 
 ## 3　发布网页
 
-在 [site.config.js](../site.config.js) 里设置资源目录前缀。保留末尾斜杠，版本目录由代码自动补上。
+在同一版网页根目录下的 `site.config.js` 里设置资源目录前缀。保留末尾斜杠，版本目录由代码自动补上。
 
 ```js
 export const assetBase = 'https://media.example.org/hogwarts/';

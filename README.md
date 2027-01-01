@@ -1,6 +1,6 @@
 # Hogwarts · 霍格沃茨
 
-**[下载 2.3](https://pan.quark.cn/s/3a0fd8cb017e "Windows 和 Mac 完整离线版 · 约 3.60 GB")** [地图](#校园地图) [怎么玩](#第一次入校) [Agent](docs/agent-guide.md) [English](docs/english.md)
+**[下载 19B 完整离线版](https://pan.quark.cn/s/90d38026c68a "Windows 和 Mac · 约 3.77 GB")** [地图](#校园地图) [怎么玩](#第一次入校) [Agent](docs/agent-guide.md) [English](docs/english.md)
 
 我们用 Blender 和 Three.js 造了一座能在浏览器里自由探索的**霍格沃茨**。从黑湖边的船屋沿崖梯往上走，穿过前庭，走进礼堂。等你登上塔楼，回头还能看见刚才走过的路。
 
@@ -10,11 +10,13 @@
 
 书里只消翻过一页。我们从长桌旁的烛火星仪出发，一直走到阅览厅里那支会自己写字的羽毛笔跟前。地图上，这段路有 **94 米**。我们想留住的，恰好是书页间省略掉的这段路。
 
-2.3 版的地图覆盖 **100 个建筑与分区**，图册收录了 **453 个可以走到的地方**。从大楼梯塔的第 18 层到湖边的船屋，**409 个楼层和平台**、**44 处地标**由同一张步行路网连接。楼层目录收录了 **1,059 个互动点位**，分为 32 类。你可以拨动钟楼的分针，给坩埚上弦，或在格兰芬多休息室的炉火旁走一步巫师棋。
+19B 试走版「钟楼与手稿」覆盖 **100 个建筑与分区**，图册收录了 **453 个可以走到的地方**。从大楼梯塔的第 18 层到湖边的船屋，**409 个楼层和平台**、**44 处地标**由同一张步行路网连接。楼层目录收录了 **1,061 个互动点位**，分为 33 类。你可以拨动钟楼的分针，给坩埚上弦，或在格兰芬多休息室的炉火旁走一步巫师棋。
 
-**[下载 Windows 与 Mac 完整离线版](https://pan.quark.cn/s/3a0fd8cb017e)**　·　[解压与启动](#下载与启动)　·　[查找全部 453 个目的地](docs/atlas.md)
+**[下载 19B · Windows 与 Mac 共用 · 3.77 GB](https://pan.quark.cn/s/90d38026c68a)**　·　[解压与启动](#下载与启动)　·　[查找全部 453 个目的地](docs/atlas.md)
 
-在线试玩将在作者的服务器部署，开放后会把入口放在这里。现在可以先下载离线版，在自己的浏览器里游览。
+这次去图书馆，可以多上一层楼。按 **M** 搜「翻阅手稿」，选「沿路前往」。在链书架旁按 **R** 翻页，按住 **C** 看[纸上的月相](#开发手记--书页上的月亮)。再去[钟面背后](#开发手记--钟面背后)，试试蓝色刻度旁的校时柄。
+
+在线试玩将在作者的服务器部署，开放后会把入口放在这里。
 
 ## 校园地图
 
@@ -88,11 +90,11 @@
 
 ## 下载与启动
 
-**[从夸克网盘下载完整离线版](https://pan.quark.cn/s/3a0fd8cb017e)**　约 **3.60 GB**
+**[夸克网盘下载 19B「钟楼与手稿」完整离线包](https://pan.quark.cn/s/90d38026c68a)**　约 **3.77 GB**
 
-`Hogwarts-Offline-bf494850.zip`　[2.3.0「雨后过桥」更新与实测](docs/release-2.3.md)
+只需下载 `Hogwarts-Offline-19B.zip`。包内已有 Windows 和 Mac 启动器、网页程序及全部校园资源。
 
-1. 下载完整 ZIP，预留约 **8 GB** 空间。解压最外面一层，进入 `Hogwarts` 文件夹。保留 `bin/` 和 `packs/` 的原样，里面的 30 个 ZIP 不需要逐一解压。
+1. 预留约 **9 GB** 空间，把最外层 ZIP 解压到新目录，进入 `Hogwarts` 文件夹。保留 `bin/` 和 `packs/` 的原有结构，`packs/` 下的 31 个 ZIP 保持压缩状态。
 2. 双击与你的电脑对应的启动文件。
    - **Windows**（x64 或 ARM64）<br>`Open-Windows.cmd`
    - **Mac**（Apple 芯片或 Intel）<br>`打开校园漫游.command`
@@ -103,31 +105,33 @@
 <details>
 <summary>核对版本、下载完整性和系统提示</summary>
 
-| 核对项 | 2.3 完整版 |
+| 核对项 | 19B 完整离线版 |
 | --- | --- |
-| 对应程序 | [bf494850](https://github.com/xuelinf/Hogwarts/tree/bf494850073390ad8a90b6da4266b09d56056896) |
-| 配套资源 | `hc-de62b37b252976c3`，26 个基础包和 4 个可选 BC7 纹理包 |
-| 外层 ZIP 大小 | 3,597,206,490 字节 |
+| 程序版本 | `2.4.0-19b`，见完整包内的 `Hogwarts/package.json` |
+| 配套资源 | `hc-134ac94c72cd74c7`，27 个基础包和 4 个 BC7 纹理包，共 3,169 份资源 |
+| 外层 ZIP 大小 | 3,767,745,858 字节 |
 
 **外层 ZIP 的 SHA-256**
 
 ~~~text
-3e0b8a40140b0dca2fb3a750285a84c4765738ca1d3a9f8165efe2a4c7c28578
+2d9c89a16d086df8349b0b880355fe2725d201f4d0b6236b81865d68a7e85944
 ~~~
 
 在 ZIP 所在目录打开终端，核对结果是否与上方一致。Windows 的哈希可能以大写显示。
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 .\Hogwarts-Offline-bf494850.zip
+Get-FileHash -Algorithm SHA256 .\Hogwarts-Offline-19B.zip
 ~~~
 
 ~~~sh
-shasum -a 256 Hogwarts-Offline-bf494850.zip
+shasum -a 256 Hogwarts-Offline-19B.zip
 ~~~
 
-本版启动器没有 Windows 发布者签名或 Apple 公证。若系统策略阻止运行，可用下方的 Python 方式启动，保留现有安全设置。设置和足迹保存在浏览器本地，换浏览器或端口后可能看不到原来的进度。
+19B 已在 Mac 上实机试走，Windows 版已核对启动器架构和文件摘要，尚未完成真机测试。启动器没有 Windows 发布者签名或 Apple 公证。若系统策略阻止运行，可用下方的 [Python 方式](#从源码运行)启动，保留现有安全设置。设置和足迹保存在浏览器本地，换浏览器或端口后可能看不到原来的进度。
 
 </details>
+
+**开发者选版本**　19B 请使用完整包内的程序和分包。GitHub 主分支目前对应 2.3，使用该分支时请取[旧版 2.3 配套包及校验值](docs/release-2.3.md#下载与校验)。两版资源清单不同。
 
 ## 和 Agent 一起续写
 
@@ -141,7 +145,7 @@ shasum -a 256 Hogwarts-Offline-bf494850.zip
 
 ## 从源码运行
 
-需要 Python 3.8 或更新版本。已解压完整离线版时，可以直接把它的 `packs` 目录作为来源。下例在仓库根目录读取 `packs/`，也可以将前两条命令中的 `packs` 换成带引号的实际路径。Windows 将 `python3` 换成 `py -3`。
+19B 在解压出的 `Hogwarts` 目录执行下列命令。若要改动程序，请先复制一份作为工作目录。使用 2.3 仓库时，在仓库根目录执行，将前两条命令里的 `packs` 换成 2.3 分包目录的实际路径。需要 Python 3.8 或更新版本，Windows 可将 `python3` 换成 `py -3`。
 
 ~~~sh
 python3 tools/assets.py check packs --gpu
@@ -150,13 +154,13 @@ python3 tools/assets.py verify --gpu
 python3 serve.py --port 59741
 ~~~
 
-打开终端打印的网址。安装时会在 `assets/` 下另写出约 4.33 GB 的资源。仅有基础分包时，去掉三处 `--gpu`。资源安装完成后，也可用 Node.js 18+ 执行 `npm start`。仅做代码测试可直接运行 `node --test` 和 `python3 -B -m unittest discover -s tests`。
+打开终端打印的网址。安装时会在 `assets/` 下另外写入资源，19B 约 4.47 GB，2.3 约 4.33 GB。仅有基础分包时，去掉三处 `--gpu`。资源安装完成后，也可用 Node.js 18+ 执行 `npm start`。在 GitHub 仓库中做代码测试可直接运行 `node --test` 和 `python3 -B -m unittest discover -s tests`。
 
 网页与资源可以[部署到自己的服务器](docs/hosting.md)，同域和分开托管均可。夸克链接用于下载完整离线包。网页运行时需要能按路径读取的静态资源目录。
 
 ## 开发手记 · 找回一张药签
 
-**魔药教室开发预览**　这张近照由独立摄影机拍摄。当前代码和 2.3 离线包尚未包含这些改动。
+**魔药教室**　这张近照由独立摄影机拍摄。想在 19B 里自己找找看，按 **M** 搜「魔药教室」，走到坩埚旁。
 
 还记得坩埚左边那瓶绿色药水吗？模型从 Blender 转到浏览器时，瓶身上的纸签留了下来，字却糊成了一片。我们从原稿里找回 13 道笔画和 4 个墨点，沿着瓶身的弧度，重新写下了 *Viola glauca*。
 
@@ -168,11 +172,11 @@ python3 serve.py --port 59741
 
 ## 开发手记 · 书页上的月亮
 
-**19B 本地试走**　链书架仍在开发中，尚未加入公开源码和夸克 2.3 离线包。
+**19B · 图书馆二层**　翻开手稿，下次用同一个浏览器和地址回来，书还停在你读到的那一页。
 
 [从图书馆二层的回廊望过去](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/preview/library-gallery.webp)，先看见两支蜡烛。走近了，才看清一条铁链从书架上垂下来，末端扣在书封上。
 
-[![19B 本地试走，烛光下摊开的手稿，左页绘有花和根须，右页是一圈月相，铁链扣在书封上](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/guide/chained-book.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/preview/chained-book.webp)
+[![19B 图书馆，烛光下摊开的手稿，左页绘有花和根须，右页是一圈月相，铁链扣在书封上](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/guide/chained-book.jpg)](https://cdn.jsdelivr.net/gh/xuelinf/Hogwarts@cd8191b26e82d9f149e5e14b3c9dcc19085604a3/docs/preview/chained-book.webp)
 
 左页画着一株花和四粒种子。右页上，月亮的圆缺排成了一圈。
 
@@ -182,7 +186,7 @@ python3 serve.py --port 59741
 
 ## 开发手记 · 钟面背后
 
-**19B 本地开发**　这套新齿轮和校时柄尚未加入公开源码。夸克离线包仍是 2.3 版。
+**19B · 钟楼机械层**　试过校时柄后，走到庭院里抬头看看钟针。这次校时只在当前游玩期间生效。
 
 最初，钟楼里的齿轮各转各的，轮齿之间还隔着一指宽。我们把轮轴留在原处，重新画了齿形。
 
